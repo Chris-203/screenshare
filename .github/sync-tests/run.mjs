@@ -372,6 +372,8 @@ async function extensionSuite(hub, web) {
       await bufferHold("Host", host.page, host.page, guest.page);
       await slowGuestPlays(host.page, guest.page);
       await adInOwnPlayer(host.page, guest.page);
+      await shakyGuest(host.page, guest.page);
+      await stuckGuest(host.page, guest.page);
     }
 
     await hostOnly("extension", "Guest", host.page, guest.page, on => host.once({ cmd: "setControl", hostOnly: on }));
@@ -383,9 +385,21 @@ async function extensionSuite(hub, web) {
     await videoChat(host, guest);
     await bubbleControls(host);
 
-    // Invite link: the guest leaves, the host moves on to another title and copies the link,
-    // and the guest opening it lands on that title and joins by itself.
+    // The guest leaves in the middle of an ad. The host must not stay stuck waiting for them.
+    await onVideo(host.page, v => v.play());
+    await sleep(2000);
+    await guest.page.evaluate(() => document.querySelector(".html5-video-player").classList.add("ad-showing"));
+    await sleep(2500);
+    const hw = await probe(host.page);
+    check("extension", "Guest in an ad: host waits (before the guest leaves)", !!(hw && hw.paused), hw ? `host ${hw.paused ? "paused" : "playing"}` : "no video");
     await guest.once({ cmd: "leave" });
+    let freed = true;
+    try { await until("the host to stop waiting", async () => { const x = await probe(host.page); return x && !x.paused; }, 5000); } catch { freed = false; }
+    check("extension", "Guest leaves mid-ad: host plays on within 5 s", freed);
+    await guest.page.evaluate(() => document.querySelector(".html5-video-player").classList.remove("ad-showing"));
+
+    // Invite link: the guest has left, the host moves on to another title and copies the link,
+    // and the guest opening it lands on that title and joins by itself.
     const third = SITE.replace("sync-test", "sync-test-3");
     await host.page.goto(third);
     await hasVideo(host.page);
@@ -504,10 +518,10 @@ const serveInvite = route => new URL(route.request().url()).pathname === "/scree
 
 // Someone's video stalls while playing. The other side pauses and waits, the stalled side's position
 // stays put, and once it's moving again both play on in sync.
-async function bufferHold(who, slow, hostPage, guestPage) {
+async function bufferHold(who, slow, hostPage, guestPage, first = 3000) {
   const other = slow === hostPage ? guestPage : hostPage;
   await onVideo(slow, v => { v.playbackRate = 0; });
-  await sleep(3000);
+  await sleep(first);
   const [a, w] = await Promise.all([probe(slow), probe(other)]);
   check("extension", `${who} buffering: the other side waits`, !!(a && w && !a.paused && w.paused), w ? `waiting at ${w.t.toFixed(2)} s, stuck at ${a.t.toFixed(2)} s` : "no video");
   await sleep(2000);
@@ -556,6 +570,36 @@ async function adInOwnPlayer(hostPage, guestPage) {
   check("extension", "The guest's show isn't paused or moved", !!(g && g2 && !g2.paused && Math.abs(g2.t - g.t) < 0.05), g2 ? `${g2.paused ? "paused" : "playing"} at ${g2.t.toFixed(2)} s` : "no video");
   await onVideo(guestPage, v => { document.getElementById("fake-ad").remove(); v.playbackRate = 1; });
   await expectPlayingInSync("extension", "Guest's ad ends, both play on", hostPage, guestPage, { settle: 5000 });
+}
+
+// A shaky connection: the guest's video stops for 1.4 s, five times, 5 s apart. Holding everyone each time
+// makes the whole party choppy, so at most the first stop may hold the host; then a long stop (5 s) still does,
+// and both end up playing together.
+async function shakyGuest(hostPage, guestPage) {
+  let holds = 0;
+  for (let i = 0; i < 5; i++) {
+    await onVideo(guestPage, v => { v.playbackRate = 0; setTimeout(() => { v.playbackRate = 1; }, 1400); });
+    let paused = false;
+    for (let k = 0; k < 14; k++) { await sleep(250); const h = await probe(hostPage); if (h && h.paused) paused = true; }
+    if (paused) holds++;
+    await sleep(1500);
+  }
+  check("extension", "Shaky guest: short stops don't keep holding the host", holds <= 1, `host held ${holds} of 5 times`);
+  await bufferHold("Shaky guest's long stop (6 s)", guestPage, hostPage, guestPage, 6500);
+}
+
+// The guest's video is stuck loading for good. The host waits, but not forever: after 45 s it carries on,
+// and once the guest's video moves again both play together.
+async function stuckGuest(hostPage, guestPage) {
+  await onVideo(guestPage, v => { v.playbackRate = 0; });
+  await sleep(8000);
+  const h = await probe(hostPage);
+  check("extension", "Guest stuck loading: host waits at first", !!(h && h.paused), h ? `host ${h.paused ? "paused" : "playing"}` : "no video");
+  let carried = true;
+  try { await until("the host to carry on", async () => { const x = await probe(hostPage); return x && !x.paused; }, 50000); } catch { carried = false; }
+  check("extension", "Guest stuck loading: host carries on after 45 s", carried);
+  await onVideo(guestPage, v => { v.playbackRate = 1; });
+  await expectPlayingInSync("extension", "Stuck guest's video moves, both play on", hostPage, guestPage, { settle: 8000 });
 }
 
 // Host only: with both playing, the guest's pause and skip are undone and the host doesn't move.
