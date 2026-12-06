@@ -504,6 +504,7 @@
   function bind() {
     const v = findVideo();
     if (v === video) return;
+    stopNudge();
     off.splice(0).forEach(f => f());
     video = v;
     if (!v) return;
@@ -533,6 +534,7 @@
 
   // ------------------------------------------------------------ local → partner
   function onLocal(type, late) {
+    if (type !== "play") stopNudge();
     // During your own ad the video's events belong to the ad, so none of them go out.
     if (!active || !video || myAd || Date.now() < suppressUntil) return;
     // Chrome pauses a muted video in a tab in the background by itself. That isn't this person pausing.
@@ -563,6 +565,7 @@
     bind();
     if (!video) return toast(`${partner} is playing something, open the same title to sync`);
     const elapsed = Math.max(0, (Date.now() - m.at) / 1000);
+    stopNudge();
     suppress(1200);
     if (m.type === "play") {
       const target = m.t + elapsed;
@@ -606,7 +609,43 @@
       return;
     }
     pausedMismatch = 0;
-    if (!m.paused && Math.abs(video.currentTime - target) > 1.2 && Date.now() > suppressUntil) { suppress(1500); doSeek(target); }
+    if (m.paused || Date.now() <= suppressUntil) return;
+    const drift = target - video.currentTime;   // above 0: we're behind
+    // Netflix's player isn't driven through its <video>, and some players undo or choke on a speed change:
+    // those only get the jump, at the old gap.
+    if (!speedOk) { if (Math.abs(drift) > 1.2) { suppress(1500); doSeek(target); } return; }
+    if (Math.abs(drift) >= NUDGE_MAX) { stopNudge(); suppress(1500); doSeek(target); }
+    else if (Math.abs(drift) > NUDGE_MIN) nudge(drift);
+    else stopNudge();
+  }
+
+  // ------------------------------------------------------------ catching up by speed
+  // A small gap is closed by playing a little faster (behind) or slower (ahead) for a few seconds instead of
+  // jumping: a jump on a streaming site usually means loading, which can hold everyone again. Only a gap of
+  // NUDGE_MAX or more still jumps. Jellyfin's SyncPlay and the watch party page do the same.
+  const NUDGE_MIN = 0.15, NUDGE_MAX = 2, NUDGE_FAST = 1.1, NUDGE_SLOW = 0.92;
+  let nudgeRate = 0, nudgeTimer = 0, nudgeStalls = 0;
+  // Off for this page once the player shows it won't take a speed change (Netflix from the start).
+  let speedOk = !isNetflix;
+  function noSpeed() { stopNudge(); speedOk = false; }
+  function nudge(drift) {
+    // Leave the video alone while it's stuck, or when someone else (the person, the site) set its speed.
+    if (!video || stallSince || myBuf || myAd || held || video.paused) return stopNudge();
+    if (video.playbackRate !== 1 && !(nudgeRate && video.playbackRate === nudgeRate)) return;
+    const rate = drift > 0 ? NUDGE_FAST : NUDGE_SLOW;
+    clearTimeout(nudgeTimer);
+    nudgeRate = rate;
+    try { video.playbackRate = rate; } catch { return noSpeed(); }
+    // A player that puts its own speed straight back is fighting us: stop for this page.
+    const v = video;
+    setTimeout(() => { if (nudgeRate === rate && v === video && v.playbackRate !== rate && !stallSince) noSpeed(); }, 400);
+    // Back to normal speed once the gap should be closed; the next heartbeat (4 s) checks again.
+    nudgeTimer = setTimeout(stopNudge, Math.min(4500, Math.abs(drift) / Math.abs(rate - 1) * 1000));
+  }
+  function stopNudge() {
+    clearTimeout(nudgeTimer); nudgeTimer = 0;
+    if (nudgeRate && video && video.playbackRate === nudgeRate) video.playbackRate = 1;
+    nudgeRate = 0;
   }
 
   function sendTick(force, snap) {
@@ -928,7 +967,11 @@
   function checkBuffer(now) {
     const t = video ? video.currentTime : -1;
     const playing = !!video && !video.paused && !video.ended && !myAd && !held;
-    if (playing && Math.abs(t - lastT) < 0.01) { stallSince ||= now; moving = 0; }
+    if (playing && Math.abs(t - lastT) < 0.01) {
+      // A player that starts loading when its speed changes: two of those and speed changes stop for this page.
+      if (!stallSince && nudgeRate && ++nudgeStalls >= 2) noSpeed();
+      stallSince ||= now; moving = 0;
+    }
     else { stallSince = 0; moving = playing ? moving + 1 : 0; }
     lastT = t;
     if (!myBuf && stallSince && now - stallSince >= bufAfter(now)) {
@@ -956,6 +999,7 @@
     held = !myAd && !myBuf && waits.length > 0;
     // The host remembers whether the show was playing when the break began, to pick up again after it.
     if (busy && !wasBusy && role === "host") { resumeAfterHold = myAd || myBuf || Date.now() - lastPlaying < 3000 || !!(video && !video.paused); caughtUp = null; }
+    if (held || myAd || myBuf) stopNudge();
     if (held) {
       bind();
       if (video && !video.paused) { suppress(1500); doPause(); }
@@ -1017,6 +1061,7 @@
   }
   function deactivate() {
     active = false; timers.forEach(clearInterval); timers = [];
+    stopNudge(); speedOk = !isNetflix; nudgeStalls = 0;
     off.splice(0).forEach(f => f()); video = null;
     hostOnly = false; lastHost = null;
     myAd = false; held = false; wasBusy = false; adMisses = 0; adsBy.clear(); adIgnored.clear(); adKey = "";

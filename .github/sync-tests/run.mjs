@@ -368,10 +368,15 @@ async function extensionSuite(hub, web) {
     // Buffering: a video that's playing but stuck (playback rate 0 stands in for a stalled stream) makes
     // the other side pause until it's moving again, then both carry on together.
     if (followed) {
+      await speedCatchUp(host.page, guest.page);
+      await speedRefused(host.page, guest.page);
       await bufferHold("Guest", guest.page, host.page, guest.page);
       await bufferHold("Host", host.page, host.page, guest.page);
       await slowGuestPlays(host.page, guest.page);
       await adInOwnPlayer(host.page, guest.page);
+      // The test video is 150 s long: start the long checks below from near the beginning.
+      await onVideo(host.page, v => { v.currentTime = 5; });
+      await expectPlayingInSync("extension", "Host skips back to the start", host.page, guest.page, { settle: 4000 });
       await shakyGuest(host.page, guest.page);
       await stuckGuest(host.page, guest.page);
     }
@@ -600,6 +605,31 @@ async function stuckGuest(hostPage, guestPage) {
   check("extension", "Guest stuck loading: host carries on after 45 s", carried);
   await onVideo(guestPage, v => { v.playbackRate = 1; });
   await expectPlayingInSync("extension", "Stuck guest's video moves, both play on", hostPage, guestPage, { settle: 8000 });
+}
+
+// The guest falls about 1 s behind (played at 0.8x for 5 s). That gap is closed by playing a little faster,
+// not by a jump: no seek on the guest, and the two end up within 0.25 s.
+async function speedCatchUp(hostPage, guestPage) {
+  await onVideo(guestPage, v => { v.playbackRate = 0.8; });
+  await sleep(5000);
+  await onVideo(guestPage, v => { v.__seeks = 0; v.__seekFn = () => v.__seeks++; v.addEventListener("seeking", v.__seekFn); v.playbackRate = 1; });
+  const gap = async () => { const [h, g] = await Promise.all([probe(hostPage), probe(guestPage)]); return h && g ? h.t - g.t : NaN; };
+  const before = await gap();
+  await sleep(15000);
+  const after = await gap();
+  const seeks = await guestPage.evaluate(() => { const v = document.querySelector("video"); v.removeEventListener("seeking", v.__seekFn); return v.__seeks; });
+  check("extension", "Guest 1 s behind catches up by speed, no jump", seeks === 0 && Math.abs(after) < 0.25, `gap ${before.toFixed(2)} s, then ${after.toFixed(2)} s, ${seeks} seeks`);
+  await expectPlayingInSync("extension", "Both play on after catching up", hostPage, guestPage, { settle: 1000 });
+}
+
+// A player that puts its own speed straight back (as strict players may). The guest falls 1.6 s behind;
+// speed changes stop for that page and it's brought back with a jump instead.
+async function speedRefused(hostPage, guestPage) {
+  await onVideo(guestPage, v => { v.playbackRate = 0.6; });
+  await sleep(4000);
+  await onVideo(guestPage, v => { v.playbackRate = 1; v.__fight = () => { if (v.playbackRate !== 1) v.playbackRate = 1; }; v.addEventListener("ratechange", v.__fight); });
+  await expectPlayingInSync("extension", "Player refuses speed changes: guest jumps back in sync", hostPage, guestPage, { settle: 12000 });
+  await onVideo(guestPage, v => v.removeEventListener("ratechange", v.__fight));
 }
 
 // Host only: with both playing, the guest's pause and skip are undone and the host doesn't move.
