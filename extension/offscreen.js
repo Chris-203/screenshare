@@ -11,7 +11,7 @@ const MAX_GUESTS = 8;      // people let in, besides the host
 const MAX_PENDING = 5;     // people waiting for Allow / Deny
 const STALE_MS = 12000;    // pings arrive every 5s, so this is two missed in a row
 // Message types that belong to this file. They are never passed on from one guest to another.
-const RESERVED = new Set(["hello", "pending", "denied", "busy", "roster", "ping", "pong", "tick", "joined", "rename", "hostname", "vc"]);
+const RESERVED = new Set(["hello", "pending", "denied", "busy", "roster", "ping", "pong", "tick", "joined", "rename", "hostname", "vc", "left"]);
 
 let peer = null, party = null, retryTimer = null;
 
@@ -131,7 +131,16 @@ function forget(g, last) {
   const had = guests.get(g.conn.peer) === g;
   if (had) guests.delete(g.conn.peer);
   hangUp(g.conn, last);
-  if (had) { if (g.ok) { sendRoster(); relayVc(g.conn.peer, g.name, "*", { t: "bye" }); } hostStatus(); }
+  if (had) {
+    if (g.ok) {
+      sendRoster(); relayVc(g.conn.peer, g.name, "*", { t: "bye" });
+      // Anyone waiting for this guest's ad or loading stops waiting now, not when their reports go stale.
+      const left = { type: "left", from: g.name, fromHost: false };
+      for (const x of guests.values()) if (x.ok) sendTo(x.conn, left);
+      toBg({ type: "peerMsg", msg: left });
+    }
+    hostStatus();
+  }
 }
 function admit(g, p) {
   if (!g.conn.open || guests.get(g.conn.peer) !== g) return hostStatus();

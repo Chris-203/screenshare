@@ -509,6 +509,9 @@
     if (!v) return;
     // A guest on a freshly loaded page (after following the host, or a reload) asks for the host's spot right away.
     if (active && role === "guest" && !askedSync) { askedSync = true; send({ type: "syncreq" }); }
+    const jumped = () => { lastJump = Date.now(); };
+    v.addEventListener("play", jumped); v.addEventListener("seeking", jumped);
+    off.push(() => { v.removeEventListener("play", jumped); v.removeEventListener("seeking", jumped); });
     ["play", "pause", "seeked"].forEach(type => {
       const fn = () => onLocal(type);
       v.addEventListener(type, fn);
@@ -529,9 +532,14 @@
   const doSeek = t => { if (isNetflix) nf("seek", t); else video.currentTime = Math.max(0, t); };
 
   // ------------------------------------------------------------ local → partner
-  function onLocal(type) {
+  function onLocal(type, late) {
     // During your own ad the video's events belong to the ad, so none of them go out.
     if (!active || !video || myAd || Date.now() < suppressUntil) return;
+    // Chrome pauses a muted video in a tab in the background by itself. That isn't this person pausing.
+    if (type === "pause" && document.hidden && video.muted) return;
+    // An ad that plays in the show's own video often starts by jumping back to 0:00, a moment before its
+    // "Ad" marks show up. Sending that would move everyone to the start, so look again once the marks are in.
+    if (!late && lastT > 20 && video.currentTime < 1.5) { setTimeout(() => { checkAd(); onLocal(type, true); }, 900); return; }
     if (held && type === "play") { suppress(800); doPause(); askToWait(); return; }
     if (role === "guest" && hostOnly && !adsBy.size && !bufBy.size) return putBack();
     const t = video.currentTime, at = Date.now();
@@ -580,6 +588,9 @@
     // Everyone just waited for this person and the host picks up from their spot, so they aren't moved right
     // after: on a slow connection, or in an ad, being moved starts the loading over and everyone waits again.
     if (Date.now() - bufEnded < 4000) { pausedMismatch = 0; return; }
+    // Our own video is stuck loading right now (not long enough yet to hold everyone). Moving it while it
+    // loads starts the loading over, so leave it until it's moving again.
+    if (stallSince && !m.paused) { pausedMismatch = 0; return; }
     const elapsed = Math.max(0, (Date.now() - m.at) / 1000);
     const target = m.paused ? m.t : m.t + elapsed;
     if (m.force || m.paused !== video.paused) {
@@ -696,6 +707,7 @@
     if (m.type === "ad") return onAd(m);
     if (m.type === "buffer") return onBuffer(m);
     if (m.type === "nowait") return onNoWait(m);
+    if (m.type === "left") { const n = nameOf(m); if (adsBy.has(n) || bufBy.has(n)) { forgetWait(n); updateHold(); } return; }
     if (m.type === "control") { if (role === "guest" && m.fromHost === true) setHostOnly(m.hostOnly === true); return; }
     if (m.type === "play" || m.type === "pause" || m.type === "seek") applyRemote(m);
     else if (m.type === "tick") onTick(m);
@@ -737,8 +749,11 @@
     ".html5-video-player.ad-showing", ".html5-video-player.ad-interrupting",                            // YouTube
     "[data-qa='ad-badge-overlay.badge']", ".progress-bar__ad-playing",                                       // Disney+
     ".atvwebplayersdk-ad-timer", ".atvwebplayersdk-ad-timer-text", ".atvwebplayersdk-adtimeindicator-text", // Prime Video
-    "[data-uia^='ads-']", "[data-uia*='ad-break']", "[data-uia*='advert']",                              // Netflix with ads
-    ".AdUnitView", ".ad-countdown", "[class*='AdCountdown']", "[class*='adCountdown']",                   // Hulu, Peacock and others
+    "[data-uia^='ads-']", "[data-uia*='ad-break']", "[data-uia*='advert']",                              // Netflix with ads (unconfirmed)
+    ".AdUnitView", ".AdUnitView__adBar", ".AdUnitView__adBar__timer", ".Timeline__playhead--ad",             // Hulu
+    ".ad-countdown__remaining-time", "[class*='ad-countdown__']",                                          // Peacock
+    "[data-testid='player-ux-ad-timer']",                                                                    // Max
+    ".ad-countdown", "[class*='AdCountdown']", "[class*='adCountdown']",                                     // others
     "[class*='AdBadge']", "[class*='ad-badge']", "[data-testid*='ad-badge']", "[data-testid*='ad-countdown']", "[data-testid*='ad-timer']",
   ].join(",");
   const AD_TEXT = [
@@ -750,10 +765,20 @@
     /\b(show|video|program|movie|episode) (resumes|continues|starts|begins) in\b/i,
   ];
   const AD_STALE = 15000;   // someone in an ad (or buffering) repeats it every 5 s; past this they're treated as gone
+  // A tab in the background can have its timers slowed to once a minute by Chrome, so its reports come late.
+  // Someone who said their tab is in the background gets longer before they count as gone.
+  const AD_STALE_HIDDEN = 75000;
+  // Everyone waits for an ad however long it is, but someone whose video has been loading this long is
+  // probably stuck for good, so the others carry on and the host brings them back once it moves.
+  const BUF_GIVEUP = 45000;
   let myAd = false, adMisses = 0, adSent = 0, held = false, resumeAfterHold = false, lastPlaying = 0, wasBusy = false, adKey = "";
   const adsBy = new Map();     // name -> when we last heard they're in an ad
   const bufBy = new Map();     // name -> when we last heard their video is stuck loading
   const adIgnored = new Set(); // names this person chose not to wait for, until that ad or loading ends
+  const bufSince = new Map();  // name -> when their current loading began (as heard here)
+  const hiddenBy = new Set();  // names whose tab is in the background
+  function forgetWait(n) { adsBy.delete(n); bufBy.delete(n); bufSince.delete(n); hiddenBy.delete(n); adIgnored.delete(n); }
+  function clearWaits() { [...new Set([...adsBy.keys(), ...bufBy.keys()])].forEach(forgetWait); updateHold(); }
   const adIn = limiter(10, 1000), syncIn = limiter(3, 3000);
   const namesOf = a => a.length < 2 ? (a[0] || "") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
   const waitingOn = () => [...new Set([...adsBy.keys(), ...bufBy.keys()])].filter(n => !adIgnored.has(n));
@@ -825,7 +850,7 @@
     } catch { return false; }
   }
 
-  const sendAd = () => { if (myAd) { adSent = Date.now(); send({ type: "ad", on: true, at: adSent }); } };
+  const sendAd = () => { if (myAd) { adSent = Date.now(); send({ type: "ad", on: true, at: adSent, hidden: document.hidden }); } };
   // "Watch anyway" counts for everyone, so the people not in the ad or loading carry on together.
   function watchAnyway() {
     const names = waitingOn();
@@ -851,14 +876,22 @@
     else if (myAd && now - adSent > 5000) sendAd();
     checkBuffer(now);
     if (video && !video.paused && !myAd && !held) lastPlaying = now;
-    for (const m of [adsBy, bufBy]) for (const [n, t] of m) if (now - t > AD_STALE) { m.delete(n); if (!adsBy.has(n) && !bufBy.has(n)) adIgnored.delete(n); }
+    for (const m of [adsBy, bufBy]) for (const [n, t] of m) {
+      if (now - t <= (hiddenBy.has(n) ? AD_STALE_HIDDEN : AD_STALE)) continue;
+      m.delete(n); if (m === bufBy) bufSince.delete(n);
+      if (!adsBy.has(n) && !bufBy.has(n)) forgetWait(n);
+    }
+    for (const [n, since] of bufSince) if (!adsBy.has(n) && !adIgnored.has(n) && now - since > BUF_GIVEUP) {
+      adIgnored.add(n);
+      toast(`${n}'s video is still loading. Carrying on, they'll catch up`, null, null, 6000);
+    }
     updateHold();
   }
 
   function onAd(m) {
     if (!adIn()) return;
     const who = nameOf(m);
-    if (m.on === true) adsBy.set(who, Date.now());
+    if (m.on === true) { adsBy.set(who, Date.now()); hiddenBy[m.hidden === true ? "add" : "delete"](who); }
     else { adsBy.delete(who); if (!bufBy.has(who)) adIgnored.delete(who); }
     updateHold();
   }
@@ -869,28 +902,51 @@
   // "Stuck" means playing (not paused) while the time hasn't moved for BUF_AFTER. That works on every
   // player, including ones that never fire a "waiting" event, and a quick seek that loads fast doesn't count.
   const BUF_AFTER = 1000;
+  // A shaky connection stops for a moment over and over in the middle of playing, and holding everyone each
+  // time makes the whole party choppy. So each such hold in the last 2 minutes makes the next one wait longer
+  // before it counts: 1 s, then 2.5 s, then 4 s. Shorter stops just catch up by themselves.
+  // Loading right after play or a skip isn't that: it always holds after 1 s, and then everyone picks up from
+  // this person's spot. Leaving it to catch up would mean moving them, which starts the loading over.
+  const stallTimes = [];
+  let lastJump = 0, bufStart = 0;
+  function bufAfter(now) {
+    if (stallSince - lastJump < 3000) return BUF_AFTER;
+    while (stallTimes.length && now - stallTimes[0] > 120000) stallTimes.shift();
+    return stallTimes.length >= 2 ? 4000 : stallTimes.length === 1 ? 2500 : BUF_AFTER;
+  }
   // The end of someone's loading carries where their video is, so the host can pick up from there
   // instead of sending them forward to its own spot, which would make them load all over again.
   let myBuf = false, bufSent = 0, lastT = -1, stallSince = 0, moving = 0, caughtUp = null, bufEnded = 0;
-  const sendBuf = () => { if (myBuf) { bufSent = Date.now(); send({ type: "buffer", on: true, at: bufSent }); } };
-  function endBuf(now) { if (!myBuf) return; myBuf = false; bufEnded = now; send({ type: "buffer", on: false, at: now, t: video ? video.currentTime : null }); }
+  const sendBuf = () => { if (myBuf) { bufSent = Date.now(); send({ type: "buffer", on: true, at: bufSent, hidden: document.hidden }); } };
+  function endBuf(now) {
+    if (!myBuf) return;
+    myBuf = false;
+    // Loading this long, the others have carried on without us (BUF_GIVEUP), so go to where they are now.
+    if (now - bufStart > BUF_GIVEUP - 2000) { bufEnded = 0; send({ type: "buffer", on: false, at: now }); if (role === "guest") send({ type: "syncreq" }); return; }
+    bufEnded = now; send({ type: "buffer", on: false, at: now, t: video ? video.currentTime : null });
+  }
   function checkBuffer(now) {
     const t = video ? video.currentTime : -1;
     const playing = !!video && !video.paused && !video.ended && !myAd && !held;
     if (playing && Math.abs(t - lastT) < 0.01) { stallSince ||= now; moving = 0; }
     else { stallSince = 0; moving = playing ? moving + 1 : 0; }
     lastT = t;
-    if (!myBuf && stallSince && now - stallSince >= BUF_AFTER) { myBuf = true; sendBuf(); }
+    if (!myBuf && stallSince && now - stallSince >= bufAfter(now)) {
+      myBuf = true; bufStart = now; if (stallSince - lastJump >= 3000) stallTimes.push(now); sendBuf();
+      if (stallTimes.length === 3) toast("Your video keeps stopping to load, so the others only wait for longer stops now", null, null, 5000);
+    }
     else if (myBuf && (!playing || moving >= 2)) endBuf(now);   // moving again for two checks in a row, or paused / gone
     else if (myBuf && now - bufSent > 5000) sendBuf();
   }
   function onBuffer(m) {
     if (!adIn()) return;
     const who = nameOf(m);
-    if (m.on === true) bufBy.set(who, Date.now());
-    else {
+    if (m.on === true) {
+      if (!bufBy.has(who)) bufSince.set(who, Date.now());
+      bufBy.set(who, Date.now()); hiddenBy[m.hidden === true ? "add" : "delete"](who);
+    } else {
       if (bufBy.has(who) && Number.isFinite(m.t) && Number.isFinite(m.at) && m.t >= 0) caughtUp = { t: m.t, at: m.at };
-      bufBy.delete(who); if (!adsBy.has(who)) adIgnored.delete(who);
+      bufBy.delete(who); bufSince.delete(who); if (!adsBy.has(who)) adIgnored.delete(who);
     }
     updateHold();
   }
@@ -899,7 +955,7 @@
     const waits = waitingOn(), busy = myAd || myBuf || waits.length > 0, was = held;
     held = !myAd && !myBuf && waits.length > 0;
     // The host remembers whether the show was playing when the break began, to pick up again after it.
-    if (busy && !wasBusy && role === "host") { resumeAfterHold = myAd || myBuf || Date.now() - lastPlaying < 3000; caughtUp = null; }
+    if (busy && !wasBusy && role === "host") { resumeAfterHold = myAd || myBuf || Date.now() - lastPlaying < 3000 || !!(video && !video.paused); caughtUp = null; }
     if (held) {
       bind();
       if (video && !video.paused) { suppress(1500); doPause(); }
@@ -926,6 +982,16 @@
     if (key !== adKey) { adKey = key; if (active) renderStatus(); }
   }
 
+  // ------------------------------------------------------------ background tabs
+  // Chrome slows the timers of a tab that isn't in front, so its checks and reports can fall behind.
+  // Coming back to the front, check right away and (as a guest) ask the host where everyone is.
+  function onVisible() {
+    if (!active) return;
+    if (document.hidden) { sendAd(); sendBuf(); return; }   // tells the others this tab's reports may come late
+    checkAd();
+    if (role === "guest" && !myAd && !myBuf && snapIn()) send({ type: "syncreq" });
+  }
+
   // ------------------------------------------------------------ lifecycle
   let timers = [];
   let lastHref = location.href;
@@ -946,6 +1012,7 @@
     ];
     bind(); sendNav(arrived());
     document.addEventListener("mousemove", showBtn, { passive: true });
+    document.addEventListener("visibilitychange", onVisible);
     showBtn();
   }
   function deactivate() {
@@ -953,10 +1020,11 @@
     off.splice(0).forEach(f => f()); video = null;
     hostOnly = false; lastHost = null;
     myAd = false; held = false; wasBusy = false; adMisses = 0; adsBy.clear(); adIgnored.clear(); adKey = "";
-    myBuf = false; bufBy.clear(); lastT = -1; stallSince = 0; moving = 0; caughtUp = null; bufEnded = 0;
+    myBuf = false; bufBy.clear(); bufSince.clear(); hiddenBy.clear(); stallTimes.length = 0; lastJump = 0; bufStart = 0; lastT = -1; stallSince = 0; moving = 0; caughtUp = null; bufEnded = 0;
     closeVc();
     hostEl.remove();
     document.removeEventListener("mousemove", showBtn);
+    document.removeEventListener("visibilitychange", onVisible);
     openChat(false); setUnread(0); $("log").replaceChildren(); $("floats").replaceChildren(); typingBy.clear(); renderTyping(); $("prof").hidden = true;
   }
 
@@ -971,6 +1039,8 @@
     else if (m.type === "control") { if (active && role === "host") { hostOnly = m.hostOnly === true; send({ type: "control", hostOnly }); toast(hostOnly ? "Only you can play, pause and skip now" : "Everyone can play, pause and skip now"); } }
     else if (m.type === "status") {
       const was = linkStatus; linkStatus = m.status; if (m.partnerName) partner = m.partnerName;
+      // Nobody else is connected (they left, or our link dropped): there's no one left to wait for.
+      if (active && linkStatus !== "connected") clearWaits();
       requests = Array.isArray(m.requests) ? m.requests : [];
       if (active) {
         renderStatus(); renderRequests();
