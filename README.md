@@ -20,7 +20,7 @@ Source is in `extension/`. A GitHub Action bundles PeerJS into it (checked again
 The pages load that same `extension/peerjs.min.js` from this site instead of a CDN.
 Install: unzip → `chrome://extensions` → Developer mode → Load unpacked.
 
-Viewers type a name, and the host presses Allow or Deny before anything is sent to them (screen share and watch party). Each time the host opens a host page, it gets a new code.
+Viewers type a name, and the host presses Allow or Deny before anything is sent to them (screen share and watch party). Each time a host page is opened, it gets a new code.
 
 Connections are peer-to-peer (WebRTC). The free PeerJS broker only handles the initial handshake.
 When a restricted network (a strict firewall, some mobile carriers) blocks the direct path, traffic goes through a TURN relay instead, so people there can still connect. A small Cloudflare Worker in `worker/` hands out short-lived credentials for it.
