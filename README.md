@@ -23,3 +23,4 @@ Install: unzip → `chrome://extensions` → Developer mode → Load unpacked.
 Viewers type a name and I press Allow or Deny before anything is sent to them (screen share and watch party). Each time I open a host page it gets a new code.
 
 Connections are peer-to-peer (WebRTC). The free PeerJS broker only handles the initial handshake.
+When a restricted network (a strict firewall, some mobile carriers) blocks the direct path, traffic goes through a TURN relay instead, so people there can still connect. A small Cloudflare Worker in `worker/` hands out short-lived credentials for it.
