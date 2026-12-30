@@ -31,7 +31,7 @@
   #preview:not(.hidden) + .noscreen { display: none; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; }
   .bar .check { margin-right: auto; }
-  .warn { color: var(--bad); font-size: 15px; margin-top: 16px; }
+  .warn { color: var(--bad); font-size: 14px; margin-top: 16px; }
   #stopBtn { color: var(--bad); }
   .tips { margin-top: auto; padding-top: 32px; }
   .tips p + p { margin-top: 12px; }
@@ -52,12 +52,12 @@
   .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
   .toolbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
     display: flex; gap: 2px; padding: 4px; background: var(--panel); border-radius: var(--radius); transition: opacity .3s; }
-  .toolbar button { padding: 10px 12px; font-size: 15px; background: transparent; white-space: nowrap; }
+  .toolbar button { padding: 10px 12px; font-size: 14px; background: transparent; white-space: nowrap; }
   .toolbar button.on { background: var(--raised); }
   .toolbar button.off { color: var(--bad); }
   .toolbar button:disabled { opacity: 1; color: var(--muted); cursor: not-allowed; }
   .toolbar.faded:not(:focus-within) { opacity: 0; pointer-events: none; }
-  @media (max-width: 480px) { .toolbar { gap: 0; } .toolbar button { padding: 9px 8px; font-size: 14px; } .toolbar .i { display: none; } }
+  @media (max-width: 480px) { .toolbar { gap: 0; } .toolbar button { padding: 9px 8px; } .toolbar .i { display: none; } }
   @media (max-width: 370px) { .toolbar button { padding: 9px 5px; } }
   #tapToPlay { pointer-events: auto; }
   #unmuteBtn { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); white-space: nowrap; }

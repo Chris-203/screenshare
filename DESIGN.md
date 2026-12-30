@@ -22,7 +22,7 @@ The source of truth for how the pages and the extension look. Tokens live in `ex
 
 - Figtree (SIL OFL, variable), served from `extension/fonts/`. One family; hierarchy comes from size and weight (400, 600, 700).
 - Mono: the system's, for links and addresses.
-- Sizes on wide screens: 84 px headline (60 for a long one), 52 section heading, 52 codes on the host pages (32 in the popup), 44 the list of services, 24 item heading, 20 lead, 16 body, 14 and 13 notes. On a phone the headline is 40 and a section heading 32. Inputs on the pages are 16 px so iPhones don't zoom in.
+- Sizes on wide screens: 64 px headline (52 for a long one), 44 section heading, 52 codes on the host pages (32 in the popup), 24 item heading and the list of services, 20 lead, 16 body, 14 and 13 notes. On a phone the headline is 40 and a section heading 32. Inputs on the pages are 16 px so iPhones don't zoom in.
 - On streaming sites `content.js` uses the system font, because it can't load ours there.
 
 ## Color
@@ -48,16 +48,17 @@ Every text pair passes AA. Red `--accent` is never used for text on a dark surfa
 
 - Radius 8 px everywhere. Round is only for dots, avatars and video bubbles. No shadows and no blur.
 - One layout for every page, taken from the host page: the picture on the left, what to press on the right. The page is at most 1440 px wide with 64 px at the sides, and the picture takes two thirds of it.
-- Start pages (`.hero`): the headline runs across the top. Under it the picture, and beside the picture the sentence (level with its top) and the red button (level with its bottom). On a phone: headline, picture, sentence, button.
+- Start pages (`.hero`): the headline runs across the top. Under it the picture, and beside the picture the sentence (level with its top) with the red button right under it. On a phone: headline, picture, sentence, button.
 - A guest's first screen is the same: whose party across the top, what's on at the left, the name field at the right.
 - Host pages (`.room`): the picture and its controls on the left, a 360 px side column with the code, the link and the people. The code is the biggest thing in it, because it gets read out loud. Until a screen is picked, the red button sits in the empty picture. In the watch party the host's chat lives in that column from 1000 px up; below that it slides over.
-- `sync.html`: numbered steps with the screenshot under what to do. While installing, the heading stays in view beside the steps. Starting a party is two steps side by side, then the show at full size. "Good to know" is a list with a line between items: the name on the left, the answer on the right.
+- `sync.html`: numbered steps with the screenshot under what to do. While installing, the heading stays in view beside the steps. Starting a party is two steps side by side, then the show at full size. The services are in even columns with a line above each. "Good to know" is a list with a line between items: the name on the left, the answer on the right.
 - Motion: 150 to 250 ms, ease-out, transform and opacity. With reduced motion, reactions fade instead of flying.
 
 ## Components
 
 - Buttons: one red button per group, the rest gray, `quiet` (outline) for leaving. 44 px tall on pages (52 px for the red one on a start page), 40 px in the popup.
 - Inputs always have a label. A placeholder is only an example.
+- Links that look like buttons (`.btn`) react to the pointer like buttons.
 - Focus: a 2 px near-white outline.
 - Status dot: hollow ring is off, green is connected, red square is live. Text always says it too.
 - Icons: 24 px grid, 2 px stroke, round joins. As `<span class="i i-name">` from `theme.css`, or inline SVG in `content.js`. Emoji are only for reactions and avatars.

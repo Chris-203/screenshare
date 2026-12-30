@@ -7,8 +7,8 @@ h1, h2, h3, p { margin: 0; }
 a { color: var(--text); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-h1 { font-size: clamp(40px, 5.8vw, 84px); line-height: 1.04; font-weight: 700; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: break-word; }
-h2 { font-size: clamp(32px, 3.6vw, 52px); line-height: 1.08; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+h1 { font-size: clamp(40px, 4.7vw, 64px); line-height: 1.04; font-weight: 700; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: break-word; }
+h2 { font-size: clamp(32px, 3.2vw, 44px); line-height: 1.08; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 h3 { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
 
 /* One red button per group: the thing to press. The rest stay gray. */
@@ -16,9 +16,9 @@ button, .btn { font: inherit; cursor: pointer; border: 0; border-radius: var(--r
   background: var(--raised); color: var(--text); font-weight: 600; transition: background var(--fast) var(--ease), transform var(--fast) var(--ease); }
 .primary { background: var(--accent); color: var(--accent-ink); }
 .btn { white-space: nowrap; display: inline-flex; align-items: center; text-decoration: none; }
-.quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); }
 @media (hover: hover) {
-  button:hover { background: var(--line); }
+  button:hover, .btn:hover { background: var(--line); }
   .primary:hover { background: var(--accent-hover); }
 }
 button:active, .btn:active { transform: scale(.98); }
@@ -66,7 +66,7 @@ input[type=range] { accent-color: var(--accent); }
 .home .hero { margin: auto 0; }
 .hero { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 40px 32px; padding: 16px 0 32px; }
 .hero > h1 { grid-column: 1 / -1; }
-.hero .act { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+.hero .act { display: flex; flex-direction: column; gap: 28px; }
 .hero .lead { font-size: 20px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 .hero .go > .primary { width: 100%; min-height: 52px; justify-content: center; font-size: 18px; }
 .hero .field { margin-top: 24px; }
