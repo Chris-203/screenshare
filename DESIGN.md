@@ -22,7 +22,7 @@ The source of truth for how the pages and the extension look. Tokens live in `ex
 
 - Figtree (SIL OFL, variable), served from `extension/fonts/`. One family; hierarchy comes from size and weight (400, 600, 700).
 - Mono: the system's, for links and addresses.
-- Sizes: 13, 14, 16, 18, 20, 28, 36 (codes), 40 px, and 48 px headings on wide screens. Inputs on the pages are 16 px so iPhones don't zoom in.
+- Sizes on wide screens: 84 px headline (60 for a long one), 52 section heading, 52 codes on the host pages (32 in the popup), 44 the list of services, 24 item heading, 20 lead, 16 body, 14 and 13 notes. On a phone the headline is 40 and a section heading 32. Inputs on the pages are 16 px so iPhones don't zoom in.
 - On streaming sites `content.js` uses the system font, because it can't load ours there.
 
 ## Color
@@ -36,23 +36,27 @@ The source of truth for how the pages and the extension look. Tokens live in `ex
 | `--edge` | #7d7d7d | input and outline-button borders (3:1) |
 | `--text` | #f4f4f4 | text, links, focus ring |
 | `--muted` | #ababab | secondary text |
-| `--accent`, `--accent-ink` | #d92f2f, #fff | the red button and its text |
+| `--accent`, `--accent-hover`, `--accent-ink` | #d92f2f, #c22626, #fff | the red button, the same under the pointer, and its text |
 | `--on` | #35c46a | connected, talking |
 | `--bad` | #ff8077 | errors, Stop, mic off (text on dark) |
+| `--stage` | #000 | behind a video |
+| `--scrim` | black at 80% | under text or a button that sits on a picture |
 
 Every text pair passes AA. Red `--accent` is never used for text on a dark surface; `--bad` is.
 
 ## Shape, layout, motion
 
 - Radius 8 px everywhere. Round is only for dots, avatars and video bubbles. No shadows and no blur.
-- Start pages (`.hero`): text and one button on the left, a picture of the tool on the right. On a phone the picture comes first.
-- Host pages (`.room`): the picture and its controls on the left, a 340 px side column with the code, the link and the people. In the watch party the host's chat lives in that column from 1000 px up; below that it slides over.
-- `sync.html`: numbered steps, what to do on the left and a screenshot on the right.
+- One layout for every page, taken from the host page: the picture on the left, what to press on the right. The page is at most 1440 px wide with 64 px at the sides, and the picture takes two thirds of it.
+- Start pages (`.hero`): the headline runs across the top. Under it the picture, and beside the picture the sentence (level with its top) and the red button (level with its bottom). On a phone: headline, picture, sentence, button.
+- A guest's first screen is the same: whose party across the top, what's on at the left, the name field at the right.
+- Host pages (`.room`): the picture and its controls on the left, a 360 px side column with the code, the link and the people. The code is the biggest thing in it, because it gets read out loud. Until a screen is picked, the red button sits in the empty picture. In the watch party the host's chat lives in that column from 1000 px up; below that it slides over.
+- `sync.html`: numbered steps with the screenshot under what to do. While installing, the heading stays in view beside the steps. Starting a party is two steps side by side, then the show at full size. "Good to know" is a list with a line between items: the name on the left, the answer on the right.
 - Motion: 150 to 250 ms, ease-out, transform and opacity. With reduced motion, reactions fade instead of flying.
 
 ## Components
 
-- Buttons: one red button per group, the rest gray, `quiet` (outline) for leaving. 44 px tall on pages, 40 px in the popup.
+- Buttons: one red button per group, the rest gray, `quiet` (outline) for leaving. 44 px tall on pages (52 px for the red one on a start page), 40 px in the popup.
 - Inputs always have a label. A placeholder is only an example.
 - Focus: a 2 px near-white outline.
 - Status dot: hollow ring is off, green is connected, red square is live. Text always says it too.
@@ -60,4 +64,5 @@ Every text pair passes AA. Red `--accent` is never used for text on a dark surfa
 
 ## Changelog
 
+- 2026-12-30: bigger headlines, and one layout for start, guest and host pages. Colors, font and wording unchanged.
 - 2026-12-30: charcoal and red, start pages with screenshots, host pages with a side column, illustrated install steps.
