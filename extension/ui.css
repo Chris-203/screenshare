@@ -3,18 +3,22 @@
 html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
 .hidden { display: none !important; }
 h1, h2, h3, p { margin: 0; }
-a { color: var(--lit); text-underline-offset: 3px; }
-:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
+a { color: var(--text); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-/* One lit button per group: the thing to press. The rest stay dark. */
+h1 { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+h2 { font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+h3 { font-size: 18px; line-height: 1.35; font-weight: 600; }
+
+/* One red button per group: the thing to press. The rest stay gray. */
 button, .btn { font: inherit; cursor: pointer; border: 0; border-radius: var(--radius); min-height: 44px; padding: 10px 18px;
-  background: var(--raised); color: var(--text); transition: background var(--fast) var(--ease), transform var(--fast) var(--ease); }
-.primary { background: var(--lit); color: var(--lit-ink); font-weight: 600; }
+  background: var(--raised); color: var(--text); font-weight: 600; transition: background var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.primary { background: var(--accent); color: var(--accent-ink); }
 .btn { display: inline-flex; align-items: center; text-decoration: none; }
 .quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 @media (hover: hover) {
   button:hover { background: var(--line); }
-  .primary:hover { background: #fff9e2; }
+  .primary:hover { background: #c22626; }
 }
 button:active, .btn:active { transform: scale(.98); }
 button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
@@ -22,11 +26,11 @@ button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 label { display: block; }
 .field > label { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
 input[type=text], input[type=url] { font: inherit; width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; background: var(--panel); color: var(--text);
-  border: 1px solid #6b8188; border-radius: var(--radius); }
+  border: 1px solid var(--edge); border-radius: var(--radius); }
 input::placeholder { color: var(--muted); opacity: 1; }
-input:focus { outline: 2px solid var(--lit); outline-offset: 0; }
-input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--lit); }
-input[type=range] { accent-color: var(--lit); }
+input:focus { outline: 2px solid var(--text); outline-offset: 0; }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+input[type=range] { accent-color: var(--accent); }
 .code-in { letter-spacing: .12em; text-transform: uppercase; }
 .code-in::placeholder { letter-spacing: normal; text-transform: none; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 24px; cursor: pointer; }
@@ -35,37 +39,58 @@ input[type=range] { accent-color: var(--lit); }
 .note { color: var(--muted); font-size: 14px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The marquee: the one lit surface. It carries the page's name, or the code to join. */
-.sign { background: var(--lit); color: var(--lit-ink); border: 6px solid var(--line); border-radius: var(--radius); padding: .5rem 1rem; text-align: center; }
-.sign > * { font: 400 var(--sign, 4rem)/1 var(--display); text-transform: uppercase; letter-spacing: .02em; padding: .1em 0 .06em;
-  border: solid var(--rail); border-width: 2px 0; }
-.sign .code { letter-spacing: .1em; text-indent: .1em; user-select: all; -webkit-user-select: all; }
+/* The code to join: big enough to read out loud. */
+.code { font-size: 36px; line-height: 1.1; font-weight: 700; letter-spacing: .08em; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 
 .status { display: flex; align-items: center; gap: 10px; }
-/* Off is a hollow ring, connected is lit, sharing your screen is a red square. */
+/* Off is a hollow ring, connected is green, sharing your screen is a red square. */
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 2px solid var(--muted); }
-.dot.on { background: var(--lit); border-color: var(--lit); }
-.dot.live { background: var(--red); border-color: var(--red); border-radius: 1px; }
+.dot.on { background: var(--on); border-color: var(--on); }
+.dot.live { background: var(--accent); border-color: var(--accent); border-radius: 2px; }
 
 .req { display: flex; align-items: center; gap: 8px; background: var(--raised); border-radius: var(--radius); padding: 8px 8px 8px 14px; }
 .req + .req { margin-top: 8px; }
 .req span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .req button { flex: none; padding: 8px 14px; }
-.req button:not(.primary) { background: transparent; box-shadow: inset 0 0 0 1px #6b8188; }
+.req button:not(.primary) { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); }
 
 /* Pages */
-.wrap { max-width: 980px; margin: 0 auto; padding: 20px 20px 64px; }
-.nav { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 28px; }
-.nav a { display: inline-block; padding: 8px 0 6px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
-.nav a[aria-current] { color: var(--text); border-color: var(--lit); }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 16px 20px 64px; }
+.nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin-bottom: 24px; }
+.nav a { display: inline-block; padding: 10px 0 8px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.nav a[aria-current] { color: var(--text); font-weight: 600; border-color: var(--accent); }
 @media (hover: hover) { .nav a:hover { color: var(--text); } }
-.home .sign { --sign: clamp(4rem, 19.5vw, 12.5rem); }
-.doors { display: grid; gap: 40px; margin-top: 36px; }
-.doors .lead { font-size: 20px; line-height: 1.4; margin-bottom: 20px; max-width: 26em; }
-.doors .note { margin-top: 12px; }
-@media (min-width: 720px) { .doors { grid-template-columns: 3fr 2fr; gap: 72px; } }
+/* Start pages: what it is and one button, next to a picture of it in use. The picture comes first on a phone. */
+.hero { display: grid; gap: 28px; align-items: center; }
+.hero > * { min-width: 0; }
+.hero .lead { font-size: 18px; color: var(--muted); margin: 14px 0 24px; max-width: 30em; }
+.hero .go { max-width: 360px; }
+.hero .go > .primary { width: 100%; justify-content: center; }
+.hero .field { margin-top: 20px; }
+.hero .note { margin-top: 12px; }
+.shot { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
+.hero .shot { order: -1; }
+@media (min-width: 860px) {
+  .hero { grid-template-columns: 5fr 8fr; gap: 56px; min-height: min(620px, calc(100vh - 140px)); }
+  .hero .shot { order: 0; }
+  h1 { font-size: 48px; }
+}
+/* Host pages: the picture and its controls, with the invite and the people beside it. */
+.room { display: grid; }
+.room > * { min-width: 0; padding: 20px; }
+.room .side { order: -1; background: var(--panel); }
+.side h2 { font-size: 16px; letter-spacing: 0; margin-bottom: 8px; }
+.side .status { margin-bottom: 20px; }
+.side .copy { width: 100%; margin-top: 14px; }
+.linkbox { margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px var(--mono); color: var(--muted); }
+.screenbox { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+@media (min-width: 1000px) {
+  .room { grid-template-columns: minmax(0, 1fr) 340px; min-height: 100vh; }
+  .room .side { order: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+  .screenbox { max-height: calc(100vh - 210px); }
+}
 
-.spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--lit); border-radius: 50%; margin: 0 auto 16px; animation: spin 1s linear infinite; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--text); border-radius: 50%; margin: 0 auto 16px; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   button, .btn { transition: none; }

@@ -11,7 +11,7 @@
   #tiles { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 12px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   /* Tiles fill the frame's width, so dragging the box's corner (content.js) resizes them. */
   .tile { position: relative; flex: none; width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden; background: var(--panel); border: 2px solid transparent; transition: border-color .15s; }
-  .tile.talk { border-color: var(--lit); }
+  .tile.talk { border-color: var(--on); }
   .tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .tile.me video { transform: scaleX(-1); }
   .tile.nocam video { visibility: hidden; }
@@ -19,20 +19,20 @@
   .tile.nocam .av { display: grid; }
   .av span { width: 34%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--line); font-size: 22px; font-weight: 600; }
   .name { position: absolute; left: 6px; bottom: 6px; right: 6px; display: flex; gap: 4px; align-items: center; }
-  .name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(5,9,11,.75); padding: 2px 6px; border-radius: var(--radius); }
-  .name i { display: none; width: 17px; height: 17px; background: var(--red); }
+  .name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(0,0,0,.75); padding: 2px 6px; border-radius: var(--radius); }
+  .name i { display: none; width: 17px; height: 17px; background: var(--bad); }
   .tile.nomic .name i { display: block; }
-  .wait { position: absolute; top: 6px; left: 6px; font-size: 12px; background: rgba(5,9,11,.75); padding: 2px 6px; border-radius: var(--radius); }
+  .wait { position: absolute; top: 6px; left: 6px; font-size: 12px; background: rgba(0,0,0,.75); padding: 2px 6px; border-radius: var(--radius); }
   /* Camera and mic float over the bottom of the tiles and only show while the pointer is over the box. */
   #bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; opacity: 0; transition: opacity .2s; }
   body.hov:not(.bubbles) #bar, #bar:has(:focus-visible), body.hint #bar { opacity: 1; }
   #bar button { all: unset; cursor: pointer; text-align: center; font-size: 15px; line-height: 1; padding: 6px 9px; border-radius: var(--radius); background: var(--raised); }
   #bar .i { display: block; }
-  #bar button.on { background: var(--lit); color: var(--lit-ink); }
-  #bar button:focus-visible { outline: 2px solid var(--lit); }
+  #bar button.on { background: var(--text); color: var(--bg); }
+  #bar button:focus-visible { outline: 2px solid var(--text); }
   #note { color: var(--muted); font-size: 12px; padding: 0 2px 34px; }
   #note:empty { display: none; }
-  #note button { all: unset; cursor: pointer; color: var(--lit); text-decoration: underline; }
+  #note button { all: unset; cursor: pointer; color: var(--text); text-decoration: underline; }
   .rz, #ctl { display: none; }
 
   /* Separate bubbles: the frame covers the page, see-through, and each bubble is placed by vc.js. */
@@ -41,13 +41,13 @@
   .bubbles #tiles { display: block; max-height: none; overflow: visible; }
   .bubbles .tile { position: absolute; aspect-ratio: auto; border-radius: 50%; border-width: 3px; border-color: var(--line); cursor: grab;
     touch-action: none; user-select: none; }
-  .bubbles .tile.talk { border-color: var(--lit); }
+  .bubbles .tile.talk { border-color: var(--on); }
   .bubbles .tile.drag { cursor: grabbing; }
   .bubbles .name { left: 0; right: 0; bottom: 9%; justify-content: center; }
   .bubbles .wait { left: 50%; top: 14%; transform: translateX(-50%); }
   /* The resize handle sits on the bubble's edge, at the lower right. */
   .bubbles .rz { display: block; position: absolute; right: calc(14.6% - 4px); bottom: calc(14.6% - 4px); width: 18px; height: 18px; border-radius: 50%;
-    cursor: nwse-resize; opacity: 0; transition: opacity .2s; background: var(--text); box-shadow: 0 0 0 3px rgba(5,9,11,.6); }
+    cursor: nwse-resize; opacity: 0; transition: opacity .2s; background: var(--text); box-shadow: 0 0 0 3px rgba(0,0,0,.6); }
   .bubbles .tile.hov .rz, .bubbles .tile.drag .rz { opacity: 1; }
   /* Your buttons, as one small pill under your own bubble (placed by vc.js), shown while you point at it. */
   #tools { display: none; }
@@ -59,7 +59,7 @@
   .bubbles #tools button { padding: 6px 8px; }
   #ctl button { all: unset; cursor: pointer; display: grid; place-items: center; min-width: 24px; height: 26px; border-radius: var(--radius); font-size: 13px; color: var(--text); }
   #ctl button:hover { background: var(--line); }
-  #ctl button:focus-visible { outline: 2px solid var(--lit); }
+  #ctl button:focus-visible { outline: 2px solid var(--text); }
   .bubbles #note { position: absolute; max-width: 220px; padding: 6px 8px; border-radius: var(--radius); background: var(--panel); color: var(--text); }
 </style>
 </head>

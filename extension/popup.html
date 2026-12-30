@@ -7,8 +7,8 @@
 <style>
   body { width: 320px; font-size: 15px; }
   .pop { padding: 14px; }
-  .sign { --sign: 3.25rem; padding: 4px 10px; border-width: 4px; margin-bottom: 14px; }
-  .sign .long { --sign: 1.9rem; letter-spacing: .04em; overflow-wrap: anywhere; }
+  h1 { font-size: 18px; letter-spacing: 0; margin-bottom: 14px; }
+  .code { font-size: 32px; } .code.long { font-size: 20px; letter-spacing: .04em; }
   .field + .field { margin-top: 12px; }
   .field .note { margin-top: 4px; font-size: 13px; }
   button { min-height: 40px; padding: 8px 14px; }
@@ -20,14 +20,14 @@
   #requests { margin-bottom: 14px; }
   .check { margin-bottom: 14px; font-size: 14px; }
   .two > button { flex: 1; }
-  .err { color: var(--red); margin-top: 12px; }
+  .err { color: var(--bad); margin-top: 12px; }
 </style>
 </head>
 <body>
 <main class="pop">
   <!-- not in a party -->
   <div id="idle" class="hidden">
-    <div class="sign"><h1>Watch Sync</h1></div>
+    <h1>Watch Sync</h1>
     <div class="field"><label for="name">Your name</label><input id="name" type="text" maxlength="20" autocomplete="off" spellcheck="false"></div>
     <div class="field"><label for="room">Room name (optional)</label><input id="room" type="text" maxlength="24" autocomplete="off" spellcheck="false"><p class="note">Keeps the same link every time.</p></div>
     <button id="start" class="primary full">Start a party on this tab</button>
@@ -38,7 +38,7 @@
   <!-- in a party -->
   <div id="inParty" class="hidden">
     <h1 class="sr">Watch Sync</h1>
-    <div class="sign"><div class="code" id="codeOut"></div></div>
+    <div class="code" id="codeOut"></div>
     <p class="note" id="codeHint">Send the invite link or this code to everyone joining</p>
     <div class="status" role="status"><span class="dot" id="dot"></span><span id="stat"></span></div>
     <div id="requests" class="hidden"></div>

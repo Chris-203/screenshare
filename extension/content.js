@@ -46,18 +46,18 @@
   root.innerHTML = `
     <style>
       /* The colors of theme.css, repeated because a streaming site can't load that file. System font for the same reason. */
-      :host { --bg: #0f1a1e; --panel: #17252a; --raised: #22343a; --line: #3b5058; --text: #e8eeec; --muted: #a3b5b8; --lit: #fbf0c4; --lit-ink: #1d1a10; }
+      :host { --bg: #161616; --panel: #1f1f1f; --raised: #2e2e2e; --line: #3d3d3d; --edge: #7d7d7d; --text: #f4f4f4; --muted: #ababab; --accent: #d92f2f; --accent-ink: #fff; --on: #35c46a; }
       svg { display: block; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
       .pill { position: fixed; left: 18px; bottom: 18px; display: flex; align-items: center; gap: 8px;
         font: 500 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--text);
-        background: var(--panel); border-radius: 4px; padding: 9px 12px;
+        background: var(--panel); border-radius: 8px; padding: 9px 12px;
         transition: opacity .4s; pointer-events: none; }
       .pill.dim { opacity: 0; }
       .dot { box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted); }
-      .dot.on { background: var(--lit); border-color: var(--lit); }
+      .dot.on { background: var(--on); border-color: var(--on); }
       .toast { position: fixed; left: 50%; top: 22px; transform: translate(-50%, calc(-100% - 30px)); transition: transform .25s;
         font: 500 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--text);
-        background: var(--panel); border-radius: 4px; padding: 10px 16px;
+        background: var(--panel); border-radius: 8px; padding: 10px 16px;
         display: flex; gap: 10px; align-items: center; max-width: 80vw; }
       .toast.show { transform: translate(-50%, 0); }
       .reqs { position: fixed; right: 18px; top: 18px; display: flex; flex-direction: column; gap: 8px; }
@@ -65,19 +65,19 @@
       @media (max-width: 700px) { .reqs.beside { right: 18px; z-index: 1; } }
       .req { display: flex; gap: 8px; align-items: center; max-width: 340px;
         font: 500 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--text);
-        background: var(--panel); border-radius: 4px; padding: 8px 8px 8px 14px; }
+        background: var(--panel); border-radius: 8px; padding: 8px 8px 8px 14px; }
       .req span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-      .req button { all: unset; cursor: pointer; background: var(--raised); color: var(--text); font-weight: 600; padding: 7px 12px; border-radius: 4px; }
-      .req button.yes { background: var(--lit); color: var(--lit-ink); }
-      .toast button { all: unset; cursor: pointer; background: var(--lit); color: var(--lit-ink); font-weight: 600; padding: 7px 12px; border-radius: 4px; }
-      button:focus-visible { outline: 2px solid var(--lit) !important; outline-offset: 2px; }
+      .req button { all: unset; cursor: pointer; background: var(--raised); color: var(--text); font-weight: 600; padding: 7px 12px; border-radius: 8px; }
+      .req button.yes { background: var(--accent); color: var(--accent-ink); }
+      .toast button { all: unset; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 7px 12px; border-radius: 8px; }
+      button:focus-visible { outline: 2px solid var(--text) !important; outline-offset: 2px; }
       [hidden] { display: none !important; }
       .chatbtn { all: unset; box-sizing: border-box; position: fixed; right: 14px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
-        display: grid; place-items: center; cursor: pointer; font-size: 20px; line-height: 1; border-radius: 4px;
+        display: grid; place-items: center; cursor: pointer; font-size: 20px; line-height: 1; border-radius: 8px;
         color: var(--text); background: var(--panel); transition: opacity .4s; }
       .chatbtn.dim:not(:focus-visible) { opacity: 0; }
       .badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px;
-        font: 600 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: center; background: var(--lit); color: var(--lit-ink); }
+        font: 600 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: center; background: var(--accent); color: var(--accent-ink); }
       .panel { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; max-width: 90vw; box-sizing: border-box; display: flex; flex-direction: column;
         font: 400 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--text);
         background: var(--panel);
@@ -85,7 +85,7 @@
       .panel.open { transform: none; visibility: visible; transition: transform .2s; }
       .panel * { box-sizing: border-box; }
       .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 600; }
-      .head button { all: unset; cursor: pointer; padding: 5px; border-radius: 4px; color: var(--muted); font-size: 16px; line-height: 1; }
+      .head button { all: unset; cursor: pointer; padding: 5px; border-radius: 8px; color: var(--muted); font-size: 16px; line-height: 1; }
       .head button:hover { color: var(--text); }
       .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
       .log:empty::before { content: "No messages yet"; color: var(--muted); }
@@ -102,33 +102,33 @@
       .prof label, .lbl { font-size: 13px; color: var(--muted); }
       .avs { display: flex; flex-wrap: wrap; gap: 4px; }
       .avs button { all: unset; cursor: pointer; border-radius: 50%; padding: 2px; border: 2px solid transparent; }
-      .avs button.on { border-color: var(--lit); }
+      .avs button.on { border-color: var(--text); }
       .typing { padding: 0 14px 6px; font-size: 13px; color: var(--muted); }
       .who { font-size: 13px; color: var(--muted); }
-      .me .who { color: var(--lit); }
+      .me .who { color: var(--text); }
       .txt { overflow-wrap: anywhere; white-space: pre-wrap; }
       .reacts { display: flex; justify-content: space-between; padding: 6px 10px; border-top: 1px solid var(--line); }
-      .reacts button { all: unset; cursor: pointer; font-size: 22px; line-height: 1; padding: 5px 6px; border-radius: 4px; }
+      .reacts button { all: unset; cursor: pointer; font-size: 22px; line-height: 1; padding: 5px 6px; border-radius: 8px; }
       .reacts button:hover { background: var(--line); }
       .panel form { display: flex; gap: 8px; margin: 0; padding: 10px; border-top: 1px solid var(--line); }
-      .panel input { all: unset; flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--bg); border: 1px solid #6b8188; border-radius: 4px; padding: 9px 12px; cursor: text; }
-      .panel input:focus { border-color: var(--lit); }
+      .panel input { all: unset; flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: text; }
+      .panel input:focus { border-color: var(--text); }
       .panel input:disabled { opacity: .5; }
-      .panel form button { all: unset; cursor: pointer; background: var(--lit); color: var(--lit-ink); font-weight: 600; padding: 9px 14px; border-radius: 4px; }
+      .panel form button { all: unset; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 9px 14px; border-radius: 8px; }
       .floats { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; overflow: hidden; pointer-events: none; }
       .float { position: absolute; bottom: 90px; font-size: 40px; line-height: 1; animation: rise 2.4s ease-out forwards; }
       .vcbtn { all: unset; box-sizing: border-box; position: fixed; right: 14px; top: calc(50% + 54px); transform: translateY(-50%); width: 44px; height: 44px;
-        display: grid; place-items: center; cursor: pointer; font-size: 19px; line-height: 1; border-radius: 4px;
+        display: grid; place-items: center; cursor: pointer; font-size: 19px; line-height: 1; border-radius: 8px;
         color: var(--text); background: var(--panel); transition: opacity .4s; }
       .vcbtn.dim:not(:focus-visible) { opacity: 0; }
-      .vcbtn.live::after { content: ""; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--lit); }
-      .vc { position: fixed; left: 18px; top: 18px; border-radius: 4px; overflow: hidden;
+      .vcbtn.live::after { content: ""; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--on); }
+      .vc { position: fixed; left: 18px; top: 18px; border-radius: 8px; overflow: hidden;
         background: var(--bg); border: 1px solid var(--line); }
       .vc.min { visibility: hidden; pointer-events: none; }
       /* The drag strip, minimize and close sit over the top of the videos and only show on hover. */
       .vctop { position: absolute; z-index: 1; left: 0; top: 0; right: 0; height: 32px; display: flex; justify-content: flex-end; align-items: center; gap: 3px;
-        padding: 0 6px; cursor: grab; touch-action: none; user-select: none; opacity: 0; transition: opacity .2s; background: rgba(5,9,11,.75); }
-      .vctop button { all: unset; cursor: pointer; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px;
+        padding: 0 6px; cursor: grab; touch-action: none; user-select: none; opacity: 0; transition: opacity .2s; background: rgba(0,0,0,.75); }
+      .vctop button { all: unset; cursor: pointer; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px;
         font-size: 13px; color: var(--text); }
       .vctop button:hover { background: var(--line); }
       .grip { position: absolute; z-index: 1; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity .2s; }

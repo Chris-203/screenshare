@@ -12,10 +12,11 @@ Everything is static: no build step, no bundler, and no package.json outside the
 | `sync.html` | Install and usage page for the extension, and the target of its invite links (`sync.html?join=CODE&to=PAGE`). One small inline script that shows install steps when the extension doesn't answer. |
 | `extension/` | Watch Sync, a Manifest V3 extension for Chrome and Edge that syncs play, pause and seek on streaming sites. |
 | `extension/ice.js` | ICE server config for all three tools. Fetches TURN credentials from the Worker, falls back to PeerJS defaults. |
-| `DESIGN.md` | How everything looks and why: colors, type, the marquee sign, icons. Read it before changing any styling. |
+| `DESIGN.md` | How everything looks and why: colors, type, layouts, icons. Read it before changing any styling. |
 | `extension/theme.css` | Fonts, colors and icons, used by every page and every extension page. |
-| `extension/ui.css` | Shared buttons, inputs, sign and page layout. Used by the three pages, `popup.html` and `allow.html`. |
-| `extension/fonts/` | League Gothic and Barlow (SIL Open Font License), served from here, not from a font service. |
+| `extension/ui.css` | Shared buttons, inputs and page layouts (start page, host page). Used by the three pages, `popup.html` and `allow.html`. |
+| `extension/fonts/` | Figtree (SIL Open Font License), served from here, not from a font service. |
+| `img/` | Screenshots of the tools in use, for the start pages and the install steps. Retake them when the look changes. |
 | `quality.js` | Viewer quality picker (size and bitrate, Auto by default) for the screen share and the watch party's file stream. The viewer sends its pick; the host applies it to that viewer's sender only. |
 | `extension/vc.html`, `vc.js` | Video chat: camera and mic bubbles, shown by `content.js` in a frame on the party's tab. |
 | `extension/allow.html`, `allow.js` | Asks Chrome for the camera and mic from the extension's own page, when the frame on a streaming site can't. |

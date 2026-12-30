@@ -1,17 +1,14 @@
 /* Fonts, colors and icons for every page and for the extension. The reasons are in DESIGN.md.
    extension/content.js can't load this file on a streaming site, so it repeats the colors it needs. */
-@font-face { font-family: "League Gothic"; src: url("fonts/league-gothic.woff2") format("woff2"); font-stretch: 75% 100%; font-display: swap; }
-@font-face { font-family: "Barlow"; src: url("fonts/barlow-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Barlow"; src: url("fonts/barlow-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Figtree"; src: url("fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
 
 :root {
   color-scheme: dark;
-  --bg: #0f1a1e; --panel: #17252a; --raised: #22343a; --line: #3b5058; --text: #e8eeec; --muted: #a3b5b8;
-  --lit: #fbf0c4; --lit-ink: #1d1a10; --rail: #b9ad7c; --red: #ff8a73;
-  --display: "League Gothic", "Arial Narrow", Impact, sans-serif;
-  --body: "Barlow", "Segoe UI", -apple-system, sans-serif;
+  --bg: #161616; --panel: #1f1f1f; --raised: #2e2e2e; --line: #3d3d3d; --edge: #7d7d7d; --text: #f4f4f4; --muted: #ababab;
+  --accent: #d92f2f; --accent-ink: #fff; --on: #35c46a; --bad: #ff8077;
+  --body: "Figtree", "Segoe UI", -apple-system, sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
-  --radius: 4px;
+  --radius: 8px;
   --fast: 150ms; --ease: cubic-bezier(.23, 1, .32, 1);
 }
 

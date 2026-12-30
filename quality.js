@@ -81,7 +81,7 @@
     css.textContent = ".qpanel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 64px);z-index:20;"
       + "display:grid;grid-template-columns:auto auto;gap:10px 12px;align-items:center;padding:14px 16px;background:var(--raised);"
       + "border-radius:var(--radius);color:var(--text);font-size:15px}"
-      + ".qpanel select{font:inherit;color:inherit;background:var(--panel);border:1px solid #6b8188;border-radius:var(--radius);min-height:36px;padding:6px 8px}"
+      + ".qpanel select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--edge);border-radius:var(--radius);min-height:36px;padding:6px 8px}"
       + ".qpanel .qnote{grid-column:1/-1;color:var(--muted);font-size:14px;max-width:240px}";
     document.head.append(css);
 

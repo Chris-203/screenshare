@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0f1a1e">
+<meta name="theme-color" content="#161616">
 <title>Watch Party</title>
 <link rel="icon" href="extension/icon48.png">
 <script src="extension/peerjs.min.js"></script>
@@ -14,21 +14,13 @@
 <link rel="stylesheet" href="extension/theme.css">
 <link rel="stylesheet" href="extension/ui.css">
 <style>
-  /* invite bar */
-  #host { max-width: 1140px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; margin-bottom: 28px; }
-  .bar .sign { --sign: 3.5rem; padding: 4px 14px; border-width: 4px; }
-  .invite { flex: 1 1 300px; min-width: 0; }
-  .linkbox { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-  .linkbox code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 14px var(--mono); color: var(--muted); }
-  .linkbox button { flex: none; }
-  .reqs { margin-bottom: 24px; max-width: 480px; }
+  .reqs { margin-top: 20px; }
   #nameForm { margin-top: 20px; width: min(360px, 80vw); text-align: left; }
 
   /* source picker */
   .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
   .tabs button { background: transparent; padding: 8px 0; white-space: nowrap; color: var(--muted); border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  .tabs button.on { color: var(--text); border-color: var(--lit); }
+  .tabs button.on { color: var(--text); border-color: var(--accent); }
   @media (hover: hover) { .tabs button:hover { background: transparent; color: var(--text); } }
   .src { margin: 16px 0; }
   .src form { display: flex; gap: 8px; }
@@ -36,15 +28,23 @@
   .filepick .note { flex: 1 1 260px; }
 
   /* stage */
-  .stage { position: relative; width: 100%; aspect-ratio: 16/9; background: var(--panel); border-radius: var(--radius); overflow: hidden; }
   .stage video, .stage iframe, .stage #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
   .stage .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
   .opts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 16px; }
-  #syncInfo { color: var(--lit); }
+
+  /* On a wide screen the host's chat sits in the side column instead of sliding over the video. */
+  @media (min-width: 1000px) {
+    .chatslot { flex: 1; min-height: 280px; display: flex; margin: 20px -20px -20px; border-top: 1px solid var(--line); }
+    .chatslot #chatUI { display: flex; flex: 1; min-width: 0; }
+    .chatslot .chat, .chatslot .chat.open { position: static; flex: 1; width: auto; min-width: 0; transform: none; visibility: visible; transition: none; }
+    .chatslot .chat header { padding-left: 20px; border-bottom: 0; }
+    .chatslot .chatlog { padding: 4px 20px 12px; }
+    .chatslot .chatbtn, .chatslot #chatClose { display: none; }
+  }
 
   /* viewer */
   body.viewing .wrap { max-width: none; padding: 0; }
-  body.viewing .stage { border-radius: 0; background: #000; aspect-ratio: auto; height: 100vh; height: 100dvh; }
+  body.viewing .stage { border-radius: 0; background: #000; aspect-ratio: auto; max-height: none; height: 100vh; height: 100dvh; }
   .vbar { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5;
     display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius); font-size: 14px;
     background: var(--panel); transition: opacity .3s; white-space: nowrap; max-width: calc(100% - 24px); }
@@ -57,11 +57,11 @@
   .controls button { padding: 8px 10px; background: transparent; font-size: 15px; }
   .controls input[type=range] { flex: 1; min-width: 0; }
   .controls .time { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: rgba(5,9,11,.8); }
+  .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: rgba(0,0,0,.8); }
   .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
   .overlay.passthrough { pointer-events: none; background: transparent; }
   .banner { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 4; pointer-events: none;
-    background: var(--lit); color: var(--lit-ink); font-weight: 600; padding: 10px 16px; border-radius: var(--radius); }
+    background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 16px; border-radius: var(--radius); }
 
   .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(calc(-100% - 24px)); z-index: 20;
     background: var(--raised); border-radius: var(--radius); padding: 10px 16px; width: max-content; max-width: calc(100% - 32px);
@@ -75,7 +75,7 @@
   .chatbtn.faded:not(:focus-visible) { opacity: 0; }
   body.viewing .chatbtn:active { transform: translateY(-50%) scale(.98); }
   .badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-    font-size: 12px; font-weight: 600; line-height: 18px; background: var(--lit); color: var(--lit-ink); }
+    font-size: 12px; font-weight: 600; line-height: 18px; background: var(--accent); color: var(--accent-ink); }
   .chat { position: fixed; top: 0; right: 0; bottom: 0; z-index: 31; width: min(320px, 88vw); display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
     background: var(--panel);
@@ -97,10 +97,10 @@
   .prof label, .prof .lbl { font-size: 14px; color: var(--muted); }
   .avs { display: flex; flex-wrap: wrap; gap: 4px; }
   .avs button { background: transparent; min-height: 0; padding: 2px; border-radius: 50%; border: 2px solid transparent; line-height: 0; }
-  .avs button.on { border-color: var(--lit); }
+  .avs button.on { border-color: var(--text); }
   .typing { padding: 0 14px 6px; font-size: 14px; color: var(--muted); }
   .chatlog .who { font-size: 13px; color: var(--muted); }
-  .chatlog .me .who { color: var(--lit); }
+  .chatlog .me .who { color: var(--text); }
   .chatlog .txt { overflow-wrap: anywhere; white-space: pre-wrap; }
   .reacts { display: flex; justify-content: space-between; padding: 6px 10px; border-top: 1px solid var(--line); }
   .reacts button { background: transparent; padding: 5px 6px; font-size: 22px; line-height: 1; }
@@ -121,35 +121,30 @@
 <!-- ============ HOME ============ -->
 <main id="home" class="wrap home hidden">
   <nav class="nav" aria-label="Tools"><a href="./">Screen share</a><a href="party.html" aria-current="page">Watch party</a><a href="sync.html">Netflix sync</a></nav>
-  <div class="sign"><h1>Watch Party</h1></div>
-  <div class="doors">
+  <div class="hero">
     <div>
-      <p class="lead">Watch YouTube, video links or your own files together, perfectly in sync.</p>
-      <button id="goHost" class="primary">Start a party</button>
-    </div>
-    <form id="joinForm" class="field">
-      <label for="codeInput">Got a code? Join here</label>
-      <div class="row">
-        <input id="codeInput" type="text" class="code-in" maxlength="6" placeholder="6 letters" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <button>Join</button>
+      <h1>Watch together, in sync</h1>
+      <p class="lead">Play, pause and skip YouTube, video links or your own files for everyone at once, with chat beside the video.</p>
+      <div class="go">
+        <button id="goHost" class="primary">Start a party</button>
+        <form id="joinForm" class="field">
+          <label for="codeInput">Got a code? Join here</label>
+          <div class="row">
+            <input id="codeInput" type="text" class="code-in" maxlength="6" placeholder="6 letters" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button>Join</button>
+          </div>
+        </form>
+        <p class="note">Watching on Netflix, Disney+, Max or Hulu? <a href="sync.html">Get the extension</a></p>
       </div>
-    </form>
+    </div>
+    <img class="shot" src="img/party.webp" width="1600" height="900" alt="A watch party: the video on the left, the invite code and chat on the right.">
   </div>
 </main>
 
 <!-- ============ HOST ============ -->
-<main id="host" class="wrap hidden">
+<main id="host" class="room hidden">
+  <section aria-label="Video">
   <h1 class="sr">Host a watch party</h1>
-  <div class="bar">
-    <div class="sign"><div id="codeLabel" class="code"></div></div>
-    <div class="invite">
-      <div class="status" role="status"><span id="hostDot" class="dot"></span><span id="hostStatus">Connecting…</span></div>
-      <div class="linkbox"><button id="copyBtn">Copy link</button><code id="shareLink">…</code></div>
-    </div>
-  </div>
-
-  <div id="requests" class="reqs hidden" aria-live="polite"></div>
-
   <div class="tabs" id="tabs">
     <button data-tab="yt" class="on" aria-pressed="true">YouTube</button>
     <button data-tab="url" aria-pressed="false">Video link</button>
@@ -166,7 +161,7 @@
     </div>
   </div>
 
-  <div class="stage" id="hostStage">
+  <div class="screenbox stage" id="hostStage">
     <div class="empty" id="hostEmpty">Pick something to watch. Whoever's in the party will see it load right away.</div>
   </div>
   <div class="opts">
@@ -174,11 +169,21 @@
     <label class="check"><input type="checkbox" id="ctrlOpt"> Only I can play, pause and skip</label>
     <span id="syncInfo" role="status"></span>
   </div>
+  </section>
+  <aside class="side" aria-label="Invite and chat">
+    <div class="status" role="status"><span id="hostDot" class="dot"></span><span id="hostStatus">Connecting…</span></div>
+    <h2>Invite with this code or link</h2>
+    <div id="codeLabel" class="code"></div>
+    <button id="copyBtn" class="copy">Copy link</button>
+    <div class="linkbox"><code id="shareLink">…</code></div>
+    <div id="requests" class="reqs hidden" aria-live="polite"></div>
+    <div id="chatSlot" class="chatslot"></div>
+  </aside>
 </main>
 
 <!-- ============ VIEWER ============ -->
 <main id="viewer" class="wrap hidden">
-  <div class="stage" id="viewStage">
+  <div class="screenbox stage" id="viewStage">
     <div id="vOverlay" class="overlay">
       <div>
         <div class="spinner" id="vSpin"></div>
@@ -277,10 +282,12 @@
 
   // out.chat(text, av), out.react(emoji) and out.typing() send to the other side; out.rename(name), if given,
   // tells it about a new name. Your name and picture are saved in this browser. Returns what the page needs to show incoming ones.
-  function makeChat(out, defaultName) {
+  // With a slot, the chat stays open in it on a wide screen (see .chatslot).
+  function makeChat(out, defaultName, slot) {
     const ui = $("chatUI"), log = $("chatLog"), input = $("chatInput");
     let unread = 0, on = false;
-    const isOpen = () => $("chat").classList.contains("open");
+    const wide = matchMedia("(min-width: 1000px)"), docked = () => !!slot && ui.parentNode === slot && wide.matches;
+    const isOpen = () => docked() || $("chat").classList.contains("open");
     const setUnread = n => { unread = n; show($("chatBadge"), n > 0); $("chatBadge").textContent = n > 9 ? "9+" : String(n); if (n) $("chatBtn").classList.remove("faded"); };
     const open = yes => {
       $("chat").classList.toggle("open", yes); show($("chatBtn"), !yes);
@@ -366,10 +373,12 @@
     // In fullscreen only the fullscreen element's own contents are drawn, so the chat moves into it.
     const refit = () => {
       const fs = document.fullscreenElement || document.webkitFullscreenElement;
-      const parent = fs && !/^(VIDEO|IFRAME)$/.test(fs.tagName) ? fs : document.body;
+      const parent = fs && !/^(VIDEO|IFRAME)$/.test(fs.tagName) ? fs : slot || document.body;
       if (ui.parentNode !== parent) parent.append(ui);
+      if (docked()) setUnread(0);
     };
     document.addEventListener("fullscreenchange", refit); document.addEventListener("webkitfullscreenchange", refit);
+    wide.addEventListener("change", refit); refit();
     enable(false);
     return { add, float, enable, typing, setName, me: prof, btn: $("chatBtn") };
   }
@@ -503,7 +512,7 @@
       chat: (text, av) => broadcast({ type: "chat", name: chat.me.name, av, text }),
       react: emoji => broadcast({ type: "react", emoji }),
       typing: () => broadcast({ type: "typing", name: chat.me.name }),
-    }, HOST_NAME);
+    }, HOST_NAME, $("chatSlot"));
     chat.enable(true);
     const relay = (from, msg) => viewers.forEach(v => { if (v !== from) send(v, msg); });
     function onChat(me, m) {
