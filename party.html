@@ -5,127 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0e0f12">
+<meta name="theme-color" content="#161616">
 <title>Watch Party</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='12' width='52' height='36' rx='6' fill='%23a78bfa'/><path d='M27 22v16l13-8z' fill='%23140b2e'/></svg>">
+<link rel="icon" href="extension/icon48.png">
 <script src="extension/peerjs.min.js"></script>
 <script src="extension/ice.js"></script>
 <script src="quality.js"></script>
+<link rel="stylesheet" href="extension/theme.css">
+<link rel="stylesheet" href="extension/ui.css">
 <style>
-  :root {
-    --bg: #0e0f12; --panel: #17191e; --line: #2a2d35; --text: #eceef2;
-    --muted: #9095a1; --accent: #a78bfa; --accent-ink: #140b2e; --ok: #34d399; --danger: #f87171;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
-    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased; }
-  .hidden { display: none !important; }
-  a { color: var(--accent); }
-  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 11px 16px;
-    background: var(--line); color: var(--text); transition: filter .15s; }
-  button:hover { filter: brightness(1.15); }
-  button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
-  button.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  input[type=text], input[type=url] { font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line);
-    border-radius: 10px; padding: 11px 14px; width: 100%; min-width: 0; }
-  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; }
-  .page { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
-  .card { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 28px 24px; }
-  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
-  .sub { color: var(--muted); margin: 0 0 22px; font-size: 15px; }
-  .note { color: var(--muted); font-size: 13px; }
-  .row { display: flex; gap: 10px; align-items: center; }
-  .stack > * + * { margin-top: 12px; }
-  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 22px 0; }
-  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-  .code-in { letter-spacing: .14em; text-transform: uppercase; }
-
-  /* top bar */
-  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
-  .dot.on { background: var(--ok); box-shadow: 0 0 0 4px rgba(52,211,153,.18); }
-  .linkbox { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 10px; padding: 5px 5px 5px 12px; max-width: 100%; }
-  .linkbox code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
-  .linkbox b { font: 600 15px ui-monospace, "SF Mono", Consolas, monospace; letter-spacing: .14em; }
-  .linkbox button { padding: 7px 12px; font-size: 14px; }
-
-  .reqs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; max-width: 440px; }
-  .req { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 10px; padding: 5px 5px 5px 12px; font-size: 14px; }
-  .req span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .req button { flex: none; padding: 7px 12px; font-size: 14px; }
-  #nameForm { display: flex; gap: 8px; margin-top: 18px; width: min(360px, 80vw); }
+  .reqs { margin-top: 20px; }
+  #nameForm { margin-top: 20px; width: min(360px, 80vw); text-align: left; }
 
   /* source picker */
-  .tabs { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; width: fit-content; max-width: 100%; overflow-x: auto; }
-  .tabs button { background: transparent; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
-  .tabs button.on { background: var(--line); }
-  .src { margin: 12px 0 14px; }
+  .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
+  .tabs button { background: transparent; padding: 8px 0; white-space: nowrap; color: var(--muted); border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button.on { color: var(--text); border-color: var(--accent); }
+  @media (hover: hover) { .tabs button:hover { background: transparent; color: var(--text); } }
+  .src { margin: 16px 0; }
   .src form { display: flex; gap: 8px; }
   .filepick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .filepick label { display: inline-block; }
+  .filepick .note { flex: 1 1 260px; }
 
   /* stage */
-  .stage { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
   .stage video, .stage iframe, .stage #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
   .stage .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
-  .opts { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: 14px; }
-  .opts label { display: flex; gap: 8px; align-items: center; }
+  .opts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 16px; }
+
+  /* On a wide screen the host's chat sits in the side column instead of sliding over the video. */
+  @media (min-width: 1000px) {
+    .chatslot { flex: 1; min-height: 280px; display: flex; margin: 20px -20px -20px; border-top: 1px solid var(--line); }
+    .chatslot #chatUI { display: flex; flex: 1; min-width: 0; }
+    .chatslot .chat, .chatslot .chat.open { position: static; flex: 1; width: auto; min-width: 0; transform: none; visibility: visible; transition: none; }
+    .chatslot .chat header { padding-left: 20px; border-bottom: 0; }
+    .chatslot .chatlog { padding: 4px 20px 12px; }
+    .chatslot .chatbtn, .chatslot #chatClose { display: none; }
+  }
 
   /* viewer */
   body.viewing .wrap { max-width: none; padding: 0; }
-  body.viewing .stage { border-radius: 0; aspect-ratio: auto; height: 100vh; height: 100dvh; }
+  body.viewing .stage { border-radius: 0; background: #000; aspect-ratio: auto; max-height: none; height: 100vh; height: 100dvh; }
   .vbar { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5;
-    display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; font-size: 13px; color: var(--muted);
-    background: rgba(23,25,30,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line);
-    transition: opacity .3s; white-space: nowrap; max-width: calc(100% - 24px); }
-  .vbar.faded { opacity: 0; pointer-events: none; }
-  .vbar button { padding: 4px 10px; font-size: 13px; border-radius: 999px; }
+    display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius); font-size: 14px;
+    background: var(--panel); transition: opacity .3s; white-space: nowrap; max-width: calc(100% - 24px); }
+  .vbar.faded:not(:focus-within) { opacity: 0; pointer-events: none; }
+  .vbar button { min-height: 32px; padding: 4px 10px; font-size: 14px; }
   .controls { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5;
-    width: min(680px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px; padding: 8px 12px;
-    background: rgba(23,25,30,.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--line); border-radius: 14px; transition: opacity .3s; }
-  .controls.faded { opacity: 0; pointer-events: none; }
-  .controls button { padding: 8px 12px; background: transparent; font-size: 15px; }
-  .controls input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
-  .controls .time { font: 13px ui-monospace, "SF Mono", Consolas, monospace; color: var(--muted); white-space: nowrap; }
-  .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: rgba(0,0,0,.55); }
-  .overlay .big { color: var(--text); font-size: 19px; margin-bottom: 6px; }
+    width: min(680px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 4px 8px;
+    background: var(--panel); border-radius: var(--radius); transition: opacity .3s; }
+  .controls.faded:not(:focus-within) { opacity: 0; pointer-events: none; }
+  .controls button { padding: 8px 10px; background: transparent; font-size: 15px; }
+  .controls input[type=range] { flex: 1; min-width: 0; }
+  .controls .time { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: rgba(0,0,0,.8); }
+  .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
   .overlay.passthrough { pointer-events: none; background: transparent; }
-  .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent);
-    border-radius: 50%; margin: 0 auto 16px; animation: spin 1s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
   .banner { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 4; pointer-events: none;
-    background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 16px; border-radius: 999px; font-size: 14px; }
+    background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 16px; border-radius: var(--radius); }
 
-  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-120%); z-index: 20;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; font-size: 14px;
-    transition: transform .25s; pointer-events: none; }
+  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(calc(-100% - 24px)); z-index: 20;
+    background: var(--raised); border-radius: var(--radius); padding: 10px 16px; width: max-content; max-width: calc(100% - 32px);
+    transition: transform .25s var(--ease); pointer-events: none; }
   .toast.show { transform: translateX(-50%) translateY(0); }
 
   /* chat and reactions */
   .chatbtn { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 30;
-    width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1;
-    background: rgba(23,25,30,.86); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: opacity .3s; }
+    width: 48px; height: 48px; padding: 0; font-size: 18px; line-height: 1; background: var(--raised); transition: opacity .3s; }
   body.viewing .chatbtn { bottom: auto; top: 50%; transform: translateY(-50%); }
-  .chatbtn.faded { opacity: 0; }
+  .chatbtn.faded:not(:focus-visible) { opacity: 0; }
+  body.viewing .chatbtn:active { transform: translateY(-50%) scale(.98); }
   .badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-    font-size: 11px; font-weight: 600; line-height: 18px; background: var(--accent); color: var(--accent-ink); }
+    font-size: 12px; font-weight: 600; line-height: 18px; background: var(--accent); color: var(--accent-ink); }
   .chat { position: fixed; top: 0; right: 0; bottom: 0; z-index: 31; width: min(320px, 88vw); display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
-    background: rgba(14,15,18,.92); border-left: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    transform: translateX(100%); visibility: hidden; transition: transform .2s, visibility 0s .2s; }
-  .chat.open { transform: none; visibility: visible; transition: transform .2s; }
+    background: var(--panel);
+    transform: translateX(100%); visibility: hidden; transition: transform .2s var(--ease), visibility 0s .2s; }
+  .chat.open { transform: none; visibility: visible; transition: transform .2s var(--ease); }
   .chat header { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 10px 14px; border-bottom: 1px solid var(--line); font-weight: 600; }
-  .chat header button { background: transparent; padding: 2px 10px; font-size: 20px; color: var(--muted); }
-  .chatlog { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+  .chat header button { background: transparent; padding: 0 12px; color: var(--muted); }
+  .chatlog { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 12px 14px; display: flex; flex-direction: column; gap: 14px; }
   .chatlog:empty::before { content: "No messages yet"; color: var(--muted); }
   .chatlog .row { display: flex; gap: 8px; align-items: flex-start; }
   .chatlog .msg { flex: 1; min-width: 0; }
@@ -133,16 +91,16 @@
     font-size: 12px; font-weight: 600; line-height: 1; color: #fff; background: var(--line); }
   .av.emo { font-size: 17px; }
   .chat header .hb { display: flex; gap: 2px; align-items: center; }
-  .chat header #profBtn { padding: 2px 6px; }
+  .chat header #profBtn { padding: 0 8px; }
   .chat header #profBtn .av { width: 26px; height: 26px; font-size: 11px; }
   .prof { padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
-  .prof label { font-size: 12px; color: var(--muted); }
+  .prof label, .prof .lbl { font-size: 14px; color: var(--muted); }
   .avs { display: flex; flex-wrap: wrap; gap: 4px; }
-  .avs button { background: transparent; padding: 2px; border-radius: 50%; border: 2px solid transparent; line-height: 0; }
-  .avs button.on { border-color: var(--accent); }
-  .typing { padding: 0 14px 6px; font-size: 12px; color: var(--muted); font-style: italic; }
-  .chatlog .who { font-size: 12px; color: var(--muted); }
-  .chatlog .me .who { color: var(--accent); }
+  .avs button { background: transparent; min-height: 0; padding: 2px; border-radius: 50%; border: 2px solid transparent; line-height: 0; }
+  .avs button.on { border-color: var(--text); }
+  .typing { padding: 0 14px 6px; font-size: 14px; color: var(--muted); }
+  .chatlog .who { font-size: 13px; color: var(--muted); }
+  .chatlog .me .who { color: var(--text); }
   .chatlog .txt { overflow-wrap: anywhere; white-space: pre-wrap; }
   .reacts { display: flex; justify-content: space-between; padding: 6px 10px; border-top: 1px solid var(--line); }
   .reacts button { background: transparent; padding: 5px 6px; font-size: 22px; line-height: 1; }
@@ -151,42 +109,51 @@
   .floats { position: fixed; inset: 0; z-index: 29; overflow: hidden; pointer-events: none; }
   .float { position: absolute; bottom: 90px; font-size: 40px; line-height: 1; animation: rise 2.4s ease-out forwards; }
   @keyframes rise { from { transform: translateY(0) scale(.6); opacity: 0; } 15% { transform: translateY(-6vh) scale(1.1); opacity: 1; } to { transform: translateY(-55vh) scale(1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .chat, .chat.open, .toast { transition: none; }
+    .float { animation-name: fade; }
+    @keyframes fade { from, 70% { opacity: 1; } to { opacity: 0; } }
+  }
 </style>
 </head>
 <body>
 
 <!-- ============ HOME ============ -->
-<section id="home" class="page hidden">
-  <div class="card">
-    <h1>Watch Party</h1>
-    <p class="sub">Watch YouTube, video links or your own files together, perfectly in sync.</p>
-    <button id="goHost" class="primary" style="width:100%">Start a party</button>
-    <div class="divider">or join</div>
-    <form id="joinForm" class="row">
-      <input id="codeInput" type="text" class="code-in" maxlength="6" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false">
-      <button class="primary" style="flex:none">Join</button>
-    </form>
-    <p class="note" style="margin-top:18px"><a href="./">← Screen share</a></p>
+<main id="home" class="wrap home hidden">
+  <nav class="nav" aria-label="Tools"><a href="./">Screen share</a><a href="party.html" aria-current="page">Watch party</a><a href="sync.html">Netflix sync</a></nav>
+  <div class="hero">
+    <div>
+      <h1>Watch together, in sync</h1>
+      <p class="lead">Play, pause and skip YouTube, video links or your own files for everyone at once, with chat beside the video.</p>
+      <div class="go">
+        <button id="goHost" class="primary">Start a party</button>
+        <form id="joinForm" class="field">
+          <label for="codeInput">Got a code? Join here</label>
+          <div class="row">
+            <input id="codeInput" type="text" class="code-in" maxlength="6" placeholder="6 letters" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button>Join</button>
+          </div>
+        </form>
+        <p class="note">Watching on Netflix, Disney+, Max or Hulu? <a href="sync.html">Get the extension</a></p>
+      </div>
+    </div>
+    <img class="shot" src="img/party.webp" data-clip="img/party.mp4" width="1600" height="900" alt="A watch party: the video on the left, the invite code and chat on the right.">
   </div>
-</section>
+  <p class="note credit">Film shown: <a href="https://durian.blender.org">Sintel</a>, © copyright Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Clips shortened and cropped.</p>
+</main>
 
 <!-- ============ HOST ============ -->
-<section id="host" class="wrap hidden">
-  <div class="bar">
-    <div class="status"><span id="hostDot" class="dot"></span><span id="hostStatus">Connecting…</span></div>
-    <div class="linkbox"><code id="shareLink">…</code><b id="codeLabel"></b><button id="copyBtn">Copy link</button></div>
-  </div>
-
-  <div id="requests" class="reqs hidden"></div>
-
+<main id="host" class="room hidden">
+  <section aria-label="Video">
+  <h1 class="sr">Host a watch party</h1>
   <div class="tabs" id="tabs">
-    <button data-tab="yt" class="on">YouTube</button>
-    <button data-tab="url">Video link</button>
-    <button data-tab="file">File on this PC</button>
+    <button data-tab="yt" class="on" aria-pressed="true">YouTube</button>
+    <button data-tab="url" aria-pressed="false">Video link</button>
+    <button data-tab="file" aria-pressed="false">File on this PC</button>
   </div>
   <div class="src">
-    <form id="ytForm" data-pane="yt"><input id="ytInput" type="url" placeholder="Paste a YouTube link"><button class="primary">Load</button></form>
-    <form id="urlForm" data-pane="url" class="hidden"><input id="urlInput" type="url" placeholder="Paste a direct .mp4 / .webm link"><button class="primary">Load</button></form>
+    <form id="ytForm" data-pane="yt"><input id="ytInput" type="url" placeholder="Paste a YouTube link" aria-label="YouTube link"><button class="primary">Load</button></form>
+    <form id="urlForm" data-pane="url" class="hidden"><input id="urlInput" type="url" placeholder="Paste a direct .mp4 / .webm link" aria-label="Video link"><button class="primary">Load</button></form>
     <div data-pane="file" class="hidden">
       <div class="filepick">
         <label><input id="fileInput" type="file" accept="video/*,.mkv,.mov,.m4v" class="hidden"><button type="button" class="primary" onclick="document.getElementById('fileInput').click()">Choose video file</button></label>
@@ -195,27 +162,40 @@
     </div>
   </div>
 
-  <div class="stage" id="hostStage">
+  <div class="screenbox stage" id="hostStage">
     <div class="empty" id="hostEmpty">Pick something to watch. Whoever's in the party will see it load right away.</div>
   </div>
   <div class="opts">
-    <label><input type="checkbox" id="waitOpt" checked> Pause for everyone if someone is buffering</label>
-    <label><input type="checkbox" id="ctrlOpt"> Only I can play, pause and skip</label>
-    <span id="syncInfo"></span>
+    <label class="check"><input type="checkbox" id="waitOpt" checked> Pause for everyone if someone is buffering</label>
+    <label class="check"><input type="checkbox" id="ctrlOpt"> Only I can play, pause and skip</label>
+    <span id="syncInfo" role="status"></span>
   </div>
-</section>
+  </section>
+  <aside class="side" aria-label="Invite and chat">
+    <div class="status" role="status"><span id="hostDot" class="dot"></span><span id="hostStatus">Connecting…</span></div>
+    <h2>Invite with this code or link</h2>
+    <div id="codeLabel" class="code"></div>
+    <button id="copyBtn" class="copy">Copy link</button>
+    <div class="linkbox"><code id="shareLink">…</code></div>
+    <div id="requests" class="reqs hidden" aria-live="polite"></div>
+    <div id="chatSlot" class="chatslot"></div>
+  </aside>
+</main>
 
 <!-- ============ VIEWER ============ -->
-<section id="viewer" class="wrap hidden">
-  <div class="stage" id="viewStage">
+<main id="viewer" class="wrap hidden">
+  <div class="screenbox stage" id="viewStage">
     <div id="vOverlay" class="overlay">
       <div>
         <div class="spinner" id="vSpin"></div>
         <div class="big" id="vTitle">Watch Party</div>
         <div id="vSub"></div>
-        <form id="nameForm" class="hidden">
-          <input id="nameInput" type="text" maxlength="24" placeholder="Your name" autocomplete="nickname" spellcheck="false" required>
-          <button class="primary" style="flex:none">Ask to join</button>
+        <form id="nameForm" class="field hidden">
+          <label for="nameInput">Your name</label>
+          <div class="row">
+            <input id="nameInput" type="text" maxlength="24" autocomplete="nickname" spellcheck="false" required>
+            <button class="primary">Ask to join</button>
+          </div>
         </form>
         <button id="joinBtn" class="primary hidden" style="margin-top:18px">Tap to join</button>
       </div>
@@ -227,34 +207,34 @@
     <label id="haveFileWrap" class="hidden"><input id="haveFile" type="file" accept="video/*,.mkv,.mov,.m4v" class="hidden"><button type="button" onclick="document.getElementById('haveFile').click()">I have this file</button></label>
   </div>
   <div class="controls hidden" id="sControls">
-    <button id="sPlay">▶</button>
-    <input id="sSeek" type="range" min="0" max="100" step="0.1" value="0">
+    <button id="sPlay" aria-label="Play"><span class="i i-play"></span></button>
+    <input id="sSeek" type="range" aria-label="Position" min="0" max="100" step="0.1" value="0">
     <span class="time" id="sTime">0:00 / 0:00</span>
     <button id="sQuality">Quality</button>
-    <button id="sFs">⛶</button>
+    <button id="sFs" aria-label="Full screen" title="Full screen"><span class="i i-full"></span></button>
   </div>
-</section>
+</main>
 
 <!-- ============ CHAT (both roles) ============ -->
 <div id="chatUI" class="hidden">
   <div class="floats" id="floats"></div>
-  <button id="chatBtn" class="chatbtn" aria-label="Chat">💬<span id="chatBadge" class="badge hidden"></span></button>
-  <aside id="chat" class="chat">
-    <header><span>Chat</span><span class="hb"><button id="profBtn" aria-label="Your name and picture" title="Your name and picture"></button><button id="chatClose" aria-label="Close chat">×</button></span></header>
+  <button id="chatBtn" class="chatbtn" aria-label="Chat"><span class="i i-chat"></span><span id="chatBadge" class="badge hidden"></span></button>
+  <aside id="chat" class="chat" aria-label="Chat">
+    <header><span>Chat</span><span class="hb"><button id="profBtn" aria-label="Your name and picture" title="Your name and picture"></button><button id="chatClose" aria-label="Close chat"><span class="i i-close"></span></button></span></header>
     <div id="prof" class="prof hidden">
       <label for="profName">Your name</label>
       <input id="profName" type="text" maxlength="24" placeholder="Your name" autocomplete="nickname" spellcheck="false">
-      <label>Your picture</label>
+      <span class="lbl">Your picture</span>
       <div id="avs" class="avs"></div>
     </div>
     <div id="chatLog" class="chatlog"></div>
     <div id="typing" class="typing hidden"></div>
     <div id="reacts" class="reacts"></div>
-    <form id="chatForm"><input id="chatInput" type="text" maxlength="500" placeholder="Message" autocomplete="off" enterkeyhint="send"><button class="primary">Send</button></form>
+    <form id="chatForm"><input id="chatInput" type="text" maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button class="primary">Send</button></form>
   </aside>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 (() => {
@@ -294,7 +274,7 @@
   const AVATARS = ["😀", "😎", "🤓", "🥳", "😺", "🐶", "🦊", "🐼", "🐸", "🐵", "🦄", "🐙", "👻", "🤖", "👽", "🍿"];
   const cleanAv = a => AVATARS.includes(a) ? a : "";
   const initials = n => (n.trim().split(/\s+/).slice(0, 2).map(w => Array.from(w)[0] || "").join("") || "?").toUpperCase();
-  const colorOf = n => { let h = 0; for (const c of n) h = (h * 31 + c.codePointAt(0)) >>> 0; return `hsl(${h % 360} 55% 42%)`; };
+  const colorOf = n => { let h = 0; for (const c of n) h = (h * 31 + c.codePointAt(0)) >>> 0; return `hsl(${h % 360} 45% 32%)`; };
   function avatar(name, av) {
     const el = document.createElement("span"); el.className = "av";
     if (cleanAv(av)) { el.textContent = av; el.classList.add("emo"); } else { el.textContent = initials(name); el.style.background = colorOf(name); }
@@ -303,10 +283,12 @@
 
   // out.chat(text, av), out.react(emoji) and out.typing() send to the other side; out.rename(name), if given,
   // tells it about a new name. Your name and picture are saved in this browser. Returns what the page needs to show incoming ones.
-  function makeChat(out, defaultName) {
+  // With a slot, the chat stays open in it on a wide screen (see .chatslot).
+  function makeChat(out, defaultName, slot) {
     const ui = $("chatUI"), log = $("chatLog"), input = $("chatInput");
     let unread = 0, on = false;
-    const isOpen = () => $("chat").classList.contains("open");
+    const wide = matchMedia("(min-width: 1000px)"), docked = () => !!slot && ui.parentNode === slot && wide.matches;
+    const isOpen = () => docked() || $("chat").classList.contains("open");
     const setUnread = n => { unread = n; show($("chatBadge"), n > 0); $("chatBadge").textContent = n > 9 ? "9+" : String(n); if (n) $("chatBtn").classList.remove("faded"); };
     const open = yes => {
       $("chat").classList.toggle("open", yes); show($("chatBtn"), !yes);
@@ -392,10 +374,12 @@
     // In fullscreen only the fullscreen element's own contents are drawn, so the chat moves into it.
     const refit = () => {
       const fs = document.fullscreenElement || document.webkitFullscreenElement;
-      const parent = fs && !/^(VIDEO|IFRAME)$/.test(fs.tagName) ? fs : document.body;
+      const parent = fs && !/^(VIDEO|IFRAME)$/.test(fs.tagName) ? fs : slot || document.body;
       if (ui.parentNode !== parent) parent.append(ui);
+      if (docked()) setUnread(0);
     };
     document.addEventListener("fullscreenchange", refit); document.addEventListener("webkitfullscreenchange", refit);
+    wide.addEventListener("change", refit); refit();
     enable(false);
     return { add, float, enable, typing, setName, me: prof, btn: $("chatBtn") };
   }
@@ -529,7 +513,7 @@
       chat: (text, av) => broadcast({ type: "chat", name: chat.me.name, av, text }),
       react: emoji => broadcast({ type: "react", emoji }),
       typing: () => broadcast({ type: "typing", name: chat.me.name }),
-    }, HOST_NAME);
+    }, HOST_NAME, $("chatSlot"));
     chat.enable(true);
     const relay = (from, msg) => viewers.forEach(v => { if (v !== from) send(v, msg); });
     function onChat(me, m) {
@@ -566,7 +550,7 @@
     // ---- tabs
     $("tabs").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b));
+      [...$("tabs").children].forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
       document.querySelectorAll("[data-pane]").forEach(p => show(p, p.dataset.pane === b.dataset.tab));
     };
     if (isMobile) $("fileNote").textContent = "Live streaming a file needs Chrome or Edge on a computer.";
@@ -946,7 +930,7 @@
     const quality = Quality.mount($("sQuality"), 8, "wp-quality", q => { if (conn && conn.open) conn.send({ type: "quality", q }); });
     function renderStreamUI() {
       if (mode !== "stream" || !S) return;
-      $("sPlay").textContent = S.paused ? "▶" : "❚❚";
+      $("sPlay").firstElementChild.className = "i i-" + (S.paused ? "play" : "pause"); $("sPlay").setAttribute("aria-label", S.paused ? "Play" : "Pause");
       $("sSeek").max = S.dur || 0;
       if (!dragging) { $("sSeek").value = expected(); $("sTime").textContent = `${fmt(expected())} / ${fmt(S.dur)}`; }
     }
@@ -1071,5 +1055,6 @@
   }
 })();
 </script>
+<script src="shot.js"></script>
 </body>
 </html>

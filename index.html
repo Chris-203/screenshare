@@ -5,153 +5,124 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0e0f12">
+<meta name="theme-color" content="#161616">
 <title>Screen Share</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='10' width='52' height='34' rx='5' fill='%2334d399'/><rect x='24' y='48' width='16' height='5' rx='2' fill='%2334d399'/></svg>">
+<link rel="icon" href="extension/icon48.png">
 <script src="extension/peerjs.min.js"></script>
 <script src="extension/ice.js"></script>
 <script src="quality.js"></script>
+<link rel="stylesheet" href="extension/theme.css">
+<link rel="stylesheet" href="extension/ui.css">
 <style>
-  :root {
-    --bg: #0e0f12; --panel: #17191e; --line: #2a2d35; --text: #eceef2;
-    --muted: #9095a1; --accent: #34d399; --accent-ink: #052e1f; --danger: #f87171;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased; }
-  .hidden { display: none !important; }
-  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 12px 18px;
-    background: var(--line); color: var(--text); transition: filter .15s; }
-  button:hover { filter: brightness(1.15); }
-  button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
-  button.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  button.danger { background: transparent; color: var(--danger); border: 1px solid #5b2a2a; }
-  input { font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line);
-    border-radius: 10px; padding: 12px 14px; width: 100%; letter-spacing: .12em; text-transform: uppercase; }
-  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-  /* ---------- pages ---------- */
-  .page { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
-  .card { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 28px 24px; }
-  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
-  .sub { color: var(--muted); margin: 0 0 22px; font-size: 15px; }
-  .stack > * + * { margin-top: 12px; }
-  .row { display: flex; gap: 10px; }
-  .row > button { flex: 1; }
-  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 22px 0; }
-  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-  .note { color: var(--muted); font-size: 13px; }
-  .check { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
-  .check input { width: auto; }
-
   /* ---------- host ---------- */
-  .linkbox { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--line);
-    border-radius: 10px; padding: 6px 6px 6px 14px; }
-  .linkbox code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--muted); }
-  .linkbox button { padding: 8px 14px; }
-  .bigcode { font: 600 34px/1 ui-monospace, "SF Mono", Consolas, monospace; letter-spacing: .2em; text-align: center; margin: 4px 0 2px; }
-  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
-  .dot.on { background: var(--accent); box-shadow: 0 0 0 4px rgba(52,211,153,.18); }
-  .dot.live { background: var(--danger); box-shadow: 0 0 0 4px rgba(248,113,113,.2); animation: pulse 1.6s infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(248,113,113,.05); } }
-  .req { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--line);
-    border-radius: 10px; padding: 6px 6px 6px 14px; font-size: 14px; }
-  .req span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .req button { flex: none; padding: 8px 14px; }
-  #nameInput { letter-spacing: normal; text-transform: none; }
-  #preview { width: 100%; border-radius: 10px; background: #000; aspect-ratio: 16/9; object-fit: contain; }
+  #requests { margin-top: 24px; }
+  #preview { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  .noscreen { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--muted); }
+  #preview:not(.hidden) + .noscreen { display: none; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; }
+  .bar .check { margin-right: auto; }
+  .warn { color: var(--bad); font-size: 15px; margin-top: 16px; }
+  #stopBtn { color: var(--bad); }
+  .tips { margin-top: 28px; }
+  .tips p + p { margin-top: 10px; }
 
   /* ---------- viewer ---------- */
+  .gate { max-width: 460px; }
+  .gate h1 { margin: 12vh 0 12px; }
+  .gate form { margin-top: 24px; }
   #viewer { position: fixed; inset: 0; background: #000; }
   #remote { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
-  #viewer.fill #remote { object-fit: cover; }
   #viewer.actual { overflow: auto; -webkit-overflow-scrolling: touch; }
   #viewer.actual #remote { width: auto; height: auto; max-width: none; max-height: none; }
   .overlay { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px;
     color: var(--muted); pointer-events: none; }
-  .overlay .big { color: var(--text); font-size: 19px; margin-bottom: 6px; }
-  .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent);
-    border-radius: 50%; margin: 0 auto 16px; animation: spin 1s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
   .toolbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-    display: flex; gap: 6px; padding: 6px; background: rgba(23,25,30,.86); backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 14px; transition: opacity .3s; }
-  .toolbar button { padding: 10px 14px; font-size: 14px; background: transparent; white-space: nowrap; }
-  .toolbar button.on { background: var(--line); }
-  .toolbar.faded { opacity: 0; pointer-events: none; }
-  @media (max-width: 440px) { .toolbar { gap: 2px; padding: 4px; } .toolbar button { padding: 9px 8px; font-size: 13px; } }
-  @media (max-width: 360px) { .toolbar button { padding: 9px 6px; font-size: 12px; } }
+    display: flex; gap: 2px; padding: 4px; background: var(--panel); border-radius: var(--radius); transition: opacity .3s; }
+  .toolbar button { padding: 10px 14px; font-size: 15px; background: transparent; white-space: nowrap; }
+  .toolbar button.on { background: var(--raised); }
+  .toolbar button.off { color: var(--bad); }
+  .toolbar button:disabled { opacity: 1; color: var(--muted); cursor: default; }
+  .toolbar.faded:not(:focus-within) { opacity: 0; pointer-events: none; }
+  @media (max-width: 480px) { .toolbar { gap: 0; } .toolbar button { padding: 9px 8px; font-size: 14px; } .toolbar .i { display: none; } }
+  @media (max-width: 370px) { .toolbar button { padding: 9px 5px; } }
   #tapToPlay { pointer-events: auto; }
-  #unmuteBtn { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%);
-    padding: 10px 16px; font-size: 15px; box-shadow: 0 4px 18px rgba(0,0,0,.4); }
-  #unmuteBtn.quiet { background: rgba(23,25,30,.86); color: var(--text); font-weight: 500; font-size: 14px; border: 1px solid var(--line); }
-  .toolbar button.off { color: var(--danger); }
-  .toolbar button:disabled { color: var(--muted); cursor: default; }
-  .warn { color: var(--danger); font-size: 13px; margin: 0; }
+  #unmuteBtn { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); white-space: nowrap; }
+  #unmuteBtn.quiet { background: var(--panel); color: var(--text); box-shadow: none; }
 </style>
 </head>
 <body>
 
 <!-- ============ HOME ============ -->
-<section id="home" class="page hidden">
-  <div class="card">
-    <h1>Screen Share</h1>
-    <p class="sub">Show your desktop live to anyone with the link.</p>
-    <div class="stack">
-      <button id="goHost" class="primary" style="width:100%">Share my screen</button>
-      <p id="mobileNote" class="note hidden">Sharing needs Chrome or Edge on a computer. On this device you can watch.</p>
+<main id="home" class="wrap home hidden">
+  <nav class="nav" aria-label="Tools"><a href="./" aria-current="page">Screen share</a><a href="party.html">Watch party</a><a href="sync.html">Netflix sync</a></nav>
+  <div class="hero">
+    <div>
+      <h1>Share your screen, live</h1>
+      <p class="lead">Show your desktop to anyone with the link. Nobody sees it until you let them in.</p>
+      <div class="go">
+        <button id="goHost" class="primary">Share my screen</button>
+        <p id="mobileNote" class="note hidden">Sharing needs Chrome or Edge on a computer. On this device you can watch.</p>
+        <form id="watchForm" class="field">
+          <label for="codeInput">Got a code? Watch here</label>
+          <div class="row">
+            <input id="codeInput" type="text" class="code-in" maxlength="6" placeholder="6 letters" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button>Watch</button>
+          </div>
+        </form>
+      </div>
     </div>
-    <div class="divider">or watch</div>
-    <form id="watchForm" class="row">
-      <input id="codeInput" maxlength="6" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false">
-      <button class="primary" style="flex:0 0 auto">Watch</button>
-    </form>
-    <div class="divider">watch together</div>
-    <div class="row">
-      <button type="button" onclick="location.href='party.html'">Watch party</button>
-      <button type="button" onclick="location.href='sync.html'">Netflix sync</button>
-    </div>
+    <img class="shot" src="img/screen.webp" data-clip="img/screen.mp4" width="1600" height="900" alt="The host's page: the shared screen, with the join code and link beside it.">
   </div>
-</section>
+  <p class="note credit">Film shown: <a href="https://durian.blender.org">Sintel</a>, © copyright Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Clips shortened and cropped.</p>
+</main>
 
 <!-- ============ HOST ============ -->
-<section id="host" class="page hidden">
-  <div class="card stack">
-    <div class="status"><span id="hostDot" class="dot"></span><span id="hostStatus">Connecting…</span></div>
-    <div>
-      <p class="note" style="margin:8px 0 6px">Send her this link, or have her enter the code:</p>
-      <div class="linkbox"><code id="shareLink">…</code><button id="copyBtn">Copy</button></div>
-      <div id="bigCode" class="bigcode">······</div>
+<main id="host" class="room hidden">
+  <section aria-label="Your screen">
+    <h1 class="sr">Share your screen</h1>
+    <div class="screenbox">
+      <video id="preview" class="hidden" muted playsinline autoplay></video>
+      <div class="noscreen">Your screen shows here once you pick one.</div>
     </div>
-    <div id="requests" class="stack hidden"></div>
-    <video id="preview" class="hidden" muted playsinline autoplay></video>
-    <label class="check"><input type="checkbox" id="withAudio" checked> Include computer sound</label>
-    <p id="pickErr" class="warn hidden"></p>
-    <p id="noSound" class="warn hidden">No sound is going out. Chrome only shares sound from a tab (with "Also share tab audio" on) or your entire screen (with "Also share system audio" on), never from a single window. Press Switch window and pick one of those.</p>
-    <button id="startBtn" class="primary" disabled>Choose screen or window</button>
-    <div class="row hidden" id="liveRow">
-      <button id="switchBtn">Switch window</button>
-      <button id="stopBtn" class="danger">Stop</button>
+    <div class="bar">
+      <label class="check"><input type="checkbox" id="withAudio" checked> Include computer sound</label>
+      <button id="startBtn" class="primary" disabled>Choose screen or window</button>
+      <div class="row hidden" id="liveRow">
+        <button id="switchBtn">Switch window</button>
+        <button id="stopBtn">Stop</button>
+      </div>
     </div>
-    <p class="note">Tip: for sound, share a Chrome tab or your entire screen; a single window looks sharp but has no sound. Nobody sees your screen until you press Allow for them. The link is new each time you open this page. <a href="#" id="newCode" style="color:var(--muted)">Make a new one now</a></p>
-  </div>
-</section>
+    <p id="pickErr" class="warn hidden" role="alert"></p>
+    <p id="noSound" class="warn hidden" role="alert">No sound is going out. Chrome only shares sound from a tab (with "Also share tab audio" on) or your entire screen (with "Also share system audio" on), never from a single window. Press Switch window and pick one of those.</p>
+  </section>
+  <aside class="side" aria-label="Invite">
+    <div class="status" role="status"><span id="hostDot" class="dot"></span><span id="hostStatus">Connecting…</span></div>
+    <h2>Invite with this code or link</h2>
+    <div id="bigCode" class="code">······</div>
+    <button id="copyBtn" class="copy">Copy</button>
+    <div class="linkbox"><code id="shareLink">…</code></div>
+    <div id="requests" class="hidden" aria-live="polite"></div>
+    <div class="note tips">
+      <p>Nobody sees your screen until you press Allow for them.</p>
+      <p>For sound, share a Chrome tab or your entire screen. A single window looks sharp but has no sound.</p>
+      <p>The link is new each time you open this page. <a href="#" id="newCode">Make a new one now</a></p>
+    </div>
+  </aside>
+</main>
 
 <!-- ============ VIEWER: NAME ============ -->
-<section id="nameGate" class="page hidden">
-  <div class="card">
-    <h1>Watch the screen share</h1>
-    <p class="sub">Chris sees this name and decides whether to let you in.</p>
-    <form id="nameForm" class="row">
-      <input id="nameInput" maxlength="24" placeholder="Your name" autocomplete="nickname" spellcheck="false" required>
-      <button class="primary" style="flex:0 0 auto">Ask to watch</button>
-    </form>
-  </div>
-</section>
+<main id="nameGate" class="wrap gate hidden">
+  <h1>Watch the screen share</h1>
+  <p>Chris sees this name and decides whether to let you in.</p>
+  <form id="nameForm" class="field">
+    <label for="nameInput">Your name</label>
+    <div class="row">
+      <input id="nameInput" type="text" maxlength="24" autocomplete="nickname" spellcheck="false" required>
+      <button class="primary">Ask to watch</button>
+    </div>
+  </form>
+</main>
 
 <!-- ============ VIEWER ============ -->
 <section id="viewer" class="hidden">
@@ -162,11 +133,11 @@
   <div id="tapOverlay" class="overlay hidden">
     <button id="tapToPlay" class="primary">Tap to start</button>
   </div>
-  <button id="unmuteBtn" class="primary hidden">🔇 Tap for sound</button>
+  <button id="unmuteBtn" class="primary hidden">Tap for sound</button>
   <div id="toolbar" class="toolbar hidden">
     <button id="fitBtn" class="on">Fit</button>
     <button id="actualBtn">Actual size</button>
-    <button id="soundBtn" class="hidden on">🔊 Sound on</button>
+    <button id="soundBtn" class="hidden on">Sound on</button>
     <button id="qualityBtn">Quality</button>
     <button id="fsBtn">Full screen</button>
   </div>
@@ -178,6 +149,7 @@
   const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L confusion
   const $ = id => document.getElementById(id);
   const show = (el, on = true) => el.classList.toggle("hidden", !on);
+  const label = (el, icon, text) => { const i = document.createElement("span"); i.className = "i i-" + icon; el.replaceChildren(i, " " + text); };
   const params = new URLSearchParams(location.search);
   const canShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)
                    && !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -439,11 +411,11 @@
     const syncSound = () => {
       const audio = hasAudio(), on = audio && !video.muted, b = $("soundBtn");
       show(b, !!video.srcObject); b.disabled = !audio;
-      b.textContent = !audio ? "🔈 No sound shared" : on ? "🔊 Sound on" : "🔇 Sound off";
+      label(b, on ? "sound" : "muted", !audio ? "No sound shared" : on ? "Sound on" : "Sound off");
       b.classList.toggle("on", on); b.classList.toggle("off", audio && !on);
       const u = $("unmuteBtn");
       show(u, audio && video.muted);
-      u.textContent = wantSound ? "🔇 Tap for sound" : "🔇 Sound off · tap to turn on";
+      label(u, "muted", wantSound ? "Tap for sound" : "Sound off · tap to turn on");
       u.classList.toggle("quiet", !wantSound);
     };
     const tryPlay = () => {
@@ -553,5 +525,6 @@
   }
 })();
 </script>
+<script src="shot.js"></script>
 </body>
 </html>

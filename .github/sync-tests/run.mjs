@@ -105,7 +105,7 @@ function startHub() {
 }
 
 // ---------------------------------------------------------------- static server for the repo, with Range (seeking needs it)
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webm": "video/webm", ".zip": "application/zip" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".zip": "application/zip" };
 const fakePeerSource = hubPort => `self.__SYNC_TEST_HUB = "ws://127.0.0.1:${hubPort}";\n` + readFileSync(join(here, "fake-peer.js"), "utf8");
 function startServer(hubPort) {
   const server = createServer((req, res) => {
@@ -267,7 +267,13 @@ async function partySuite(hub, web) {
 
     // Chat: names, avatars, "is typing…" and the unread count, both ways.
     const dom = page => fn => page.evaluate(fn);
+    // On a wide screen the host's chat is always open beside the video, so the unread checks need a narrow one.
+    await host.setViewportSize({ width: 900, height: 720 });
     await chatChecks("party", dom(host), dom(viewer), { host: "Chris", viewer: "Tester" });
+    await host.evaluate(() => { document.getElementById("chatClose").click(); });
+    await host.setViewportSize({ width: 1280, height: 720 });
+    const beside = await host.evaluate(() => { const c = document.getElementById("chat").getBoundingClientRect(), v = document.getElementById("hostStage").getBoundingClientRect(); return getComputedStyle(document.getElementById("chat")).visibility === "visible" && c.width > 200 && c.left >= v.right; });
+    check("party", "Host's chat sits beside the video on a wide screen", beside);
   } finally {
     await Promise.all(browsers.map(b => b.close().catch(() => {})));
   }

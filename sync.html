@@ -4,75 +4,116 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#161616">
 <title>Watch Sync</title>
 <link rel="icon" href="extension/icon48.png">
+<link rel="stylesheet" href="extension/theme.css">
+<link rel="stylesheet" href="extension/ui.css">
 <style>
-  :root { --bg:#0e0f12; --panel:#17191e; --line:#2a2d35; --text:#eceef2; --muted:#9095a1; --accent:#a78bfa; --ink:#140b2e; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
-  main { max-width: 640px; margin: 0 auto; padding: 40px 16px 60px; }
-  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.01em; }
-  h2 { font-size: 17px; margin: 34px 0 10px; }
-  p, li { color: #c9ccd3; }
-  .muted { color: var(--muted); font-size: 14px; }
-  a { color: var(--accent); }
-  .dl { display: inline-flex; align-items: center; gap: 10px; margin: 18px 0 6px; background: var(--accent); color: var(--ink);
-    font-weight: 600; text-decoration: none; padding: 12px 20px; border-radius: 12px; }
-  ol { padding-left: 22px; } li { margin: 8px 0; }
-  code { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 14px; color: var(--text); }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px 20px; margin-top: 12px; }
-  .sites { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
-  .invite { background: #1d1730; border: 1px solid var(--accent); border-radius: 14px; padding: 14px 18px; margin: 18px 0 0; }
-  .invite b { color: var(--text); }
-  .invite p { margin: 4px 0; }
-  .sites li { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .page > section { margin-top: 72px; }
+  .page > section > h2 + .sub { color: var(--muted); margin-top: 8px; max-width: 60ch; }
+  code { background: var(--raised); border-radius: 4px; padding: 1px 6px; font: 14px var(--mono); }
+  .invite { background: var(--raised); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
+  .btn { width: 100%; justify-content: center; }
+  .sites { list-style: none; padding: 0; margin: 16px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 20px; font-weight: 600; }
+  /* Steps: what to do on the left, what you'll see on the right. */
+  .steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 44px; }
+  .steps li { display: grid; gap: 16px; }
+  .steps .do { display: grid; grid-template-columns: 44px minmax(0, 1fr); }
+  .steps .do::before { content: attr(data-n); font-size: 28px; line-height: 1.1; font-weight: 700; }
+  .steps .do p { margin-top: 6px; max-width: 48ch; color: var(--muted); }
+  .steps .do b, .steps .do code { color: var(--text); }
+  .more { display: grid; gap: 32px 56px; margin-top: 28px; }
+  .more p { margin-top: 6px; color: var(--muted); max-width: 60ch; }
+  @media (min-width: 860px) {
+    .page > section { margin-top: 104px; }
+    .steps { gap: 56px; }
+    .steps li { grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; }
+    .more { grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <p class="muted"><a href="./">Screen share</a> · <a href="party.html">Watch party</a></p>
-  <h1>Watch Sync</h1>
-  <p>Our own Teleparty: when one of us plays, pauses or skips, everyone else's video does the same. Each person streams from their own account, so the picture is full quality with no lag.</p>
+<main class="wrap page">
+  <nav class="nav" aria-label="Tools"><a href="./">Screen share</a><a href="party.html">Watch party</a><a href="sync.html" aria-current="page">Netflix sync</a></nav>
   <div class="invite" id="invite" hidden>
     <p><b>You're invited to a watch party.</b></p>
-    <p id="inviteText">Checking for Watch Sync…</p>
+    <p id="inviteText" role="status">Checking for Watch Sync…</p>
   </div>
-  <a class="dl" href="watch-sync.zip" download>Download Watch Sync (.zip)</a>
-  <p class="muted">Works in Chrome or Edge on Windows and Mac. Not on iPhone or iPad.</p>
+  <div class="hero">
+    <div>
+      <h1>Watch Netflix together from anywhere</h1>
+      <p class="lead">When one of us plays, pauses or skips, everyone else's video does the same. Each person streams from their own account, so the picture is full quality.</p>
+      <div class="go">
+        <a class="btn primary" href="watch-sync.zip" download>Download Watch Sync</a>
+        <p class="note">For Chrome or Edge on Windows and Mac. Not on iPhone or iPad. <a href="#install">How to install it</a></p>
+      </div>
+    </div>
+    <img class="shot" src="img/sync.webp" data-clip="img/sync.mp4" width="1600" height="1075" alt="A show playing with Watch Sync's chat open beside it.">
+  </div>
 
-  <h2>Works on</h2>
-  <ul class="sites"><li>Netflix</li><li>Disney+</li><li>Max</li><li>Hulu</li><li>Prime Video</li><li>YouTube</li><li>Peacock</li><li>Paramount+</li><li>Apple TV+</li><li>Tubi</li><li>Pluto TV</li><li>Crunchyroll*</li></ul>
-  <p class="muted">*Crunchyroll's player sits in a frame and may not sync reliably.</p>
+  <section>
+    <h2>Works on</h2>
+    <ul class="sites"><li>Netflix</li><li>Disney+</li><li>Max</li><li>Hulu</li><li>Prime Video</li><li>YouTube</li><li>Peacock</li><li>Paramount+</li><li>Apple TV+</li><li>Tubi</li><li>Pluto TV</li><li>Crunchyroll*</li></ul>
+    <p class="note">*Crunchyroll's player sits in a frame and may not sync reliably.</p>
+  </section>
 
-  <h2>Install (once, about a minute)</h2>
-  <div class="card">
-    <ol>
-      <li>Download the zip above and unzip it. On a Mac, double-click it; on Windows, right-click → <b>Extract All</b>.</li>
-      <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) in the address bar.</li>
-      <li>Turn on <b>Developer mode</b> (top-right in Chrome, left side in Edge).</li>
-      <li>Click <b>Load unpacked</b> and pick the unzipped <b>watch-sync</b> folder.</li>
-      <li>Click the puzzle-piece icon in the toolbar and pin <b>Watch Sync</b>.</li>
+  <section id="install">
+    <h2>Install it once</h2>
+    <p class="sub">It takes about a minute.</p>
+    <ol class="steps">
+      <li>
+        <div class="do" data-n="1"><div><h3>Download and unzip it</h3><p>Press <b>Download Watch Sync</b> above. On a Mac, double-click the zip. On Windows, right-click it and pick <b>Extract All</b>. Keep the folder where it is, because Chrome loads the extension from it.</p></div></div>
+      </li>
+      <li>
+        <div class="do" data-n="2"><div><h3>Turn on Developer mode</h3><p>Type <code>chrome://extensions</code> in the address bar (<code>edge://extensions</code> in Edge) and switch on <b>Developer mode</b>. It's at the top right in Chrome and on the left in Edge.</p></div></div>
+        <img class="shot" src="img/step-devmode.webp" width="1100" height="322" loading="lazy" alt="The Extensions page with the Developer mode switch on at the top right.">
+      </li>
+      <li>
+        <div class="do" data-n="3"><div><h3>Load the folder</h3><p>Press <b>Load unpacked</b> and pick the unzipped <b>watch-sync</b> folder. Watch Sync shows up in the list.</p></div></div>
+        <img class="shot" src="img/step-loaded.webp" width="1100" height="550" loading="lazy" alt="The Load unpacked button, and Watch Sync in the list below it.">
+      </li>
+      <li>
+        <div class="do" data-n="4"><div><h3>Pin the button</h3><p>If the red Watch Sync button isn't next to the address bar, click the puzzle piece there and pin it.</p></div></div>
+        <img class="shot" src="img/step-pin.webp" width="1100" height="105" loading="lazy" alt="The Watch Sync button in the browser's toolbar.">
+      </li>
     </ol>
-  </div>
-  <p class="muted">Keep the unzipped folder where it is; Chrome loads the extension from it. Chrome may show a "developer mode extensions" notice on startup. That's normal for extensions you install yourself.</p>
+    <p class="note" style="margin-top:32px">Chrome may show a "developer mode extensions" notice on startup. That's normal for extensions you install yourself.</p>
+  </section>
 
-  <h2>Using it</h2>
-  <div class="card">
-    <ol>
-      <li>Everyone opens the same title on the same service. (An invite link does this for you.)</li>
-      <li><b>One person</b> clicks the Watch Sync icon → <b>Start a party on this tab</b>, then <b>Copy invite link</b> and sends it.</li>
-      <li><b>Everyone else</b> opens the link. It opens the same title and joins by itself. (Or click the icon on your tab, type the code → <b>Join</b>.) The person who started the party gets an <b>Allow</b> / <b>Deny</b> prompt on the video for each person, and after Allow you'll see "Synced". Up to 8 people can join.</li>
-      <li>Watch. Play, pause and skipping now happen for everyone. A little message tells you who did what.</li>
-      <li>To chat or send a reaction, move the mouse and click the 💬 button on the right edge of the video. It works in fullscreen too.</li>
-      <li>To see each other, click the 🎥 button under it. Your camera and mic stay off until you press 📷 or 🎙️, and you can turn either off again at any time. Hover over the videos to see the buttons. Drag the box to move it, drag its corner to make it bigger or smaller, and press ⧉ to switch between one box and separate bubbles you can place one by one. – tucks the videos away while you stay in the call (🎥 brings them back), and × leaves video chat. The first time, Chrome may open a tab asking to allow the camera and mic. Headphones stop the show's sound from echoing back to everyone.</li>
+  <section>
+    <h2>Start a party</h2>
+    <p class="sub">Joining without the link? Open the same title, click the red button, type the code and press Join.</p>
+    <ol class="steps">
+      <li>
+        <div class="do" data-n="1"><div><h3>Open a show and start the party</h3><p>Click the red button and press <b>Start a party on this tab</b>.</p></div></div>
+        <img class="shot" src="img/step-start.webp" width="1100" height="770" loading="lazy" alt="The Watch Sync popup open over a show, with the Start a party button.">
+      </li>
+      <li>
+        <div class="do" data-n="2"><div><h3>Send the invite link</h3><p>Press <b>Copy invite link</b> and send it. Up to 8 people can join. The link opens the same title and joins by itself. You press <b>Allow</b> for each person.</p></div></div>
+        <img class="shot" src="img/step-invite.webp" width="1100" height="770" loading="lazy" alt="The popup in a party, with the code and the Copy invite link button.">
+      </li>
+      <li>
+        <div class="do" data-n="3"><div><h3>Watch</h3><p>Play, pause and skip now happen for everyone. To chat or send a reaction, move the mouse and click <span class="i i-chat"></span> on the right edge of the video. It works in fullscreen too.</p></div></div>
+        <img class="shot" src="img/step-chat.webp" data-clip="img/step-chat.mp4" width="1100" height="770" loading="lazy" alt="A show with chat open beside it.">
+      </li>
     </ol>
-  </div>
-  <p class="muted">To keep the same link every time, type a <b>Room name</b> (like movie-night) before you start. Watch Sync remembers it, so your friends can bookmark the link and use it any night you're hosting. The room only works while you're in it.</p>
-  <p class="muted">The person who started the party can tick <b>Only I can play, pause and skip</b> in the Watch Sync popup. Then if anyone else plays, pauses or skips, their video jumps straight back to the host's spot. Otherwise everyone has control, and anyone who moves on to another episode brings everyone with them.</p>
-  <p class="muted">When the person who started the party moves on to the next episode, everyone else follows by themselves. On Prime Video and Apple TV+, and when anyone else changes what they're watching, a popup offers to open it instead. If the video ever drifts, the joiner is quietly nudged back in line.</p>
-  <p class="muted">On plans with ads, whoever gets an ad keeps watching it and everyone else pauses with a "Waiting for …'s ad" note. When the last ad ends, everyone carries on together. Ads can't be skipped; they're part of the stream. If the note ever gets stuck, press play and choose <b>Watch anyway</b>.</p>
-  <p class="muted">Buffering works the same way: if someone's video gets stuck loading for more than a second, everyone else pauses with "Waiting for … to buffer" and you all carry on together once it's moving again.</p>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <div class="more">
+      <div><h3>Video chat</h3><p>Click <span class="i i-cam"></span> under the chat button to see each other. Your camera and mic stay off until you press <span class="i i-cam"></span> or <span class="i i-mic"></span>. The first time, Chrome may open a tab asking to allow them.</p><p>Drag the box to move it and drag its corner to resize it. <span class="i i-layout"></span> switches to separate bubbles, <span class="i i-min"></span> hides the videos while you stay in the call, and <span class="i i-close"></span> leaves. Headphones stop the show's sound from echoing.</p></div>
+      <div><h3>Same link every time</h3><p>Type a <b>Room name</b> (like movie-night) before you start. Watch Sync remembers it, so your friends can bookmark the link. The room only works while you're in it.</p></div>
+      <div><h3>Who can control it</h3><p>The person who started the party can tick <b>Only I can play, pause and skip</b> in the popup. Then anyone else who plays, pauses or skips jumps straight back to the host's spot. Otherwise everyone has control.</p></div>
+      <div><h3>Next episode</h3><p>When the person who started the party moves on to the next episode, everyone else follows. On Prime Video and Apple TV+, and when anyone else changes what they're watching, a popup offers to open it instead.</p></div>
+      <div><h3>Ads</h3><p>Whoever gets an ad keeps watching it and everyone else pauses with a "Waiting for …'s ad" note. Ads can't be skipped; they're part of the stream. If the note gets stuck, press play and choose <b>Watch anyway</b>.</p></div>
+      <div><h3>Buffering</h3><p>If someone's video gets stuck loading for more than a second, everyone else pauses until it's moving again. If a video drifts, it's quietly nudged back in line.</p></div>
+    </div>
+  </section>
+  <p class="note credit">Film shown: <a href="https://mango.blender.org">Tears of Steel</a>, (CC) Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Clips shortened and cropped.</p>
 </main>
+<script src="shot.js"></script>
 <script>
   // Invite links (sync.html?join=CODE&to=PAGE). With Watch Sync installed, its invite.js takes over this
   // box and opens the show. Without it, nothing answers, so point at the install steps instead.

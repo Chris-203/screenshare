@@ -79,14 +79,14 @@
 
     const css = document.createElement("style");
     css.textContent = ".qpanel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 64px);z-index:20;"
-      + "display:grid;grid-template-columns:auto auto;gap:10px 12px;align-items:center;padding:14px 16px;background:rgba(23,25,30,.94);"
-      + "border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:14px}"
-      + ".qpanel select{font:inherit;color:inherit;background:var(--panel,#17191e);border:1px solid var(--line);border-radius:8px;padding:6px 8px}"
-      + ".qpanel .qnote{grid-column:1/-1;color:var(--muted,#8b90a0);font-size:12px;max-width:240px}";
+      + "display:grid;grid-template-columns:auto auto;gap:10px 12px;align-items:center;padding:14px 16px;background:var(--raised);"
+      + "border-radius:var(--radius);color:var(--text);font-size:15px}"
+      + ".qpanel select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--edge);border-radius:var(--radius);min-height:36px;padding:6px 8px}"
+      + ".qpanel .qnote{grid-column:1/-1;color:var(--muted);font-size:14px;max-width:240px}";
     document.head.append(css);
 
     const panel = document.createElement("div"); panel.className = "qpanel hidden";
-    const row = (text, sel) => { const l = document.createElement("label"); l.textContent = text; panel.append(l, sel); };
+    const row = (text, sel) => { const l = document.createElement("label"); l.textContent = text; sel.id = "q" + text; l.htmlFor = sel.id; panel.append(l, sel); };
     const resSel = document.createElement("select"), rateSel = document.createElement("select");
     const note = document.createElement("div"); note.className = "qnote";
     note.textContent = PHONE ? "Lower settings save battery and data." : "Lower settings help on a slow connection.";
