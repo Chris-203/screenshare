@@ -69,6 +69,8 @@
       .req span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .req button { all: unset; cursor: pointer; background: var(--raised); color: var(--text); font-weight: 600; padding: 7px 12px; border-radius: 8px; }
       .req button.yes { background: var(--accent); color: var(--accent-ink); }
+      .taken { flex-wrap: wrap; width: 300px; padding: 12px 14px; }
+      .taken label { flex: 1 0 100%; }
       .toast button { all: unset; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 7px 12px; border-radius: 8px; }
       button:focus-visible { outline: 2px solid var(--text) !important; outline-offset: 2px; }
       [hidden] { display: none !important; }
@@ -111,8 +113,8 @@
       .reacts button { all: unset; cursor: pointer; font-size: 22px; line-height: 1; padding: 5px 6px; border-radius: 8px; }
       .reacts button:hover { background: var(--line); }
       .panel form { display: flex; gap: 8px; margin: 0; padding: 10px; border-top: 1px solid var(--line); }
-      .panel input { all: unset; flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: text; }
-      .panel input:focus { border-color: var(--text); }
+      .panel input, .taken input { all: unset; flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: text; }
+      .panel input:focus, .taken input:focus { border-color: var(--text); }
       .panel input:disabled { opacity: .5; }
       .panel form button { all: unset; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 9px 14px; border-radius: 8px; }
       .floats { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; overflow: hidden; pointer-events: none; }
@@ -149,6 +151,7 @@
     <div class="pill dim" id="pill"><span class="dot" id="dot"></span><span id="ptxt"></span></div>
     <div class="toast" id="toast" role="status"><span id="ttxt"></span><button id="tbtn" hidden></button></div>
     <div class="reqs" id="reqs"></div>
+    <div class="reqs"><form class="req taken" id="taken" hidden><label for="tname" id="tlbl"></label><input id="tname" type="text" maxlength="20" autocomplete="off" spellcheck="false"><button class="yes">Join</button></form></div>
     <div class="floats" id="floats"></div>
     <button class="vcbtn dim" id="vbtn" title="Video chat" aria-label="Video chat">${svg("M3 7h12v10H3zM15 11l6-3v8l-6-3")}</button>
     <div class="vc" id="vc" hidden>
@@ -320,14 +323,40 @@
     });
   }
   $("pbtn").onclick = () => { $("prof").hidden = !$("prof").hidden; if (!$("prof").hidden) $("pname").focus(); };
+  const typedName = el => el.value.replace(/\s+/g, " ").trim().slice(0, 20);
+  let nameBefore = "";   // what was saved before the last change, put back if that name turns out to be taken
   $("pname").addEventListener("change", () => {
-    const name = $("pname").value.replace(/\s+/g, " ").trim().slice(0, 20);
+    const name = typedName($("pname"));
     if (name === savedName) return;
+    nameBefore = savedName;
     savedName = name; chrome.storage.local.set({ name }).catch(() => {});
     if (name && active) partyName = name;
     if (name) chrome.runtime.sendMessage({ to: "bg", cmd: "rename", name }).catch(() => {});
     renderProfile();
   });
+  // Someone in the party has our name, so the host's side won't let us in until we enter another.
+  function askName() {
+    const ask = linkStatus === "name-taken";
+    if (ask && $("taken").hidden) {
+      $("tlbl").textContent = `The name ${myName()} is already taken. Enter a different name to join.`;
+      $("tname").value = ""; $("taken").hidden = false; $("tname").focus();
+    } else if (!ask) $("taken").hidden = true;
+  }
+  $("taken").onsubmit = e => {
+    e.preventDefault();
+    const name = typedName($("tname"));
+    if (!name) return;
+    savedName = partyName = name; chrome.storage.local.set({ name }).catch(() => {});
+    chrome.runtime.sendMessage({ to: "bg", cmd: "rename", name }).catch(() => {});
+    renderProfile();
+  };
+  // The same answer to a change of name in the middle of a party: the old name stays.
+  function onNameTaken(m) {
+    partyName = m.keep; savedName = nameBefore; chrome.storage.local.set({ name: savedName }).catch(() => {});
+    openChat(true); $("prof").hidden = false; renderProfile();
+    $("pname").value = savedName; $("pname").focus(); $("pname").select();
+    toast(`The name ${m.name} is already taken. Enter a different name.`, "", null, 6000);
+  }
   chrome.storage.local.get(["name", "avatar"]).then(r => { savedName = (r.name || "").slice(0, 20); myAv = cleanAv(r.avatar); renderProfile(); }).catch(() => renderProfile());
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "local") return;
@@ -484,6 +513,7 @@
       "partner-offline": [`Waiting for ${partner === "Partner" ? "the host" : partner}…`, false],
       reconnecting: ["Reconnecting…", false],
       "party-full": ["Party is full", false],
+      "name-taken": ["That name is already taken", false],
       "room-busy": ["Waiting for the room to close from last time…", false],
       "room-taken": ["Someone else has this room open", false],
     };
@@ -1050,7 +1080,7 @@
     if (role === "host") hostOnly = info.hostOnly === true;
     linkStatus = info.status || linkStatus;
     requests = Array.isArray(info.requests) ? info.requests : [];
-    mountUI(); renderStatus(); renderRequests(); renderProfile();
+    mountUI(); renderStatus(); renderRequests(); renderProfile(); askName();
     timers.forEach(clearInterval);
     askedSync = false;
     timers = [
@@ -1086,6 +1116,7 @@
     if (m.type === "activate") activate(m);
     else if (m.type === "deactivate") deactivate();
     else if (m.type === "peer") onPeer(m.msg);
+    else if (m.type === "nameTaken") { if (active) onNameTaken(m); }
     else if (m.type === "control") { if (active && role === "host") { hostOnly = m.hostOnly === true; send({ type: "control", hostOnly }); toast(hostOnly ? "Only you can play, pause and skip now" : "Everyone can play, pause and skip now"); } }
     else if (m.type === "status") {
       const was = linkStatus; linkStatus = m.status; if (m.partnerName) partner = m.partnerName;
@@ -1093,7 +1124,7 @@
       if (active && linkStatus !== "connected") clearWaits();
       requests = Array.isArray(m.requests) ? m.requests : [];
       if (active) {
-        renderStatus(); renderRequests();
+        renderStatus(); renderRequests(); askName();
         // The host is told who just came in; a guest sees its own link come up.
         if (m.joined) toast(`${m.joined} joined`);
         else if (role !== "host" && was !== "connected" && linkStatus === "connected") toast(`Synced with ${partner}`);

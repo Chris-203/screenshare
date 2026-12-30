@@ -8,9 +8,19 @@
 <meta name="theme-color" content="#161616">
 <title>Screen Share</title>
 <link rel="icon" href="extension/icon48.png">
+<link rel="apple-touch-icon" href="img/app-icon.png">
+<meta name="apple-mobile-web-app-title" content="Screen Share">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Chris is sharing a screen">
+<meta property="og:description" content="Open the link, type your name, and watch live once you're let in.">
+<meta property="og:image" content="https://chris-203.github.io/screenshare/img/card-screen.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <script src="extension/peerjs.min.js"></script>
 <script src="extension/ice.js"></script>
 <script src="quality.js"></script>
+<script src="peek.js"></script>
 <link rel="stylesheet" href="extension/theme.css">
 <link rel="stylesheet" href="extension/ui.css">
 <style>
@@ -30,6 +40,7 @@
   .gate { max-width: 460px; }
   .gate h1 { margin: 12vh 0 12px; }
   .gate form { margin-top: 24px; }
+  .gate .note { margin-top: 12px; text-wrap: pretty; }
   #viewer { position: fixed; inset: 0; background: #000; }
   #remote { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
   #viewer.actual { overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -113,14 +124,15 @@
 
 <!-- ============ VIEWER: NAME ============ -->
 <main id="nameGate" class="wrap gate hidden">
-  <h1>Watch the screen share</h1>
-  <p>Chris sees this name and decides whether to let you in.</p>
+  <h1>Watch Chris's screen</h1>
+  <div id="peek" class="status hidden" role="status"><span id="peekDot" class="dot"></span><span id="peekText"></span></div>
   <form id="nameForm" class="field">
     <label for="nameInput">Your name</label>
     <div class="row">
       <input id="nameInput" type="text" maxlength="24" autocomplete="nickname" spellcheck="false" required>
       <button class="primary">Ask to watch</button>
     </div>
+    <p class="note">Chris sees this name and decides whether to let you in.</p>
   </form>
 </main>
 
@@ -273,7 +285,10 @@
         let greeted = false;
         // The viewer has to introduce itself first; a connection that never does is closed.
         const noHello = setTimeout(() => { if (!greeted) conn.close(); }, 15000);
+        let peeked = false;
         conn.on("data", msg => {
+          // Someone with the link who hasn't asked yet: say only whether a screen is being shared.
+          if (msg && msg.type === "peek") { if (!peeked) { peeked = true; conn.send({ type: "peek", live: !!stream }); } return; }
           if (greeted && msg && msg.type === "quality") { v.quality = Quality.clean(msg.q); tuneSender(v); return; }
           if (greeted || !msg || msg.type !== "hello") return;
           greeted = true; clearTimeout(noHello);
@@ -437,11 +452,18 @@
     const retry = fn => { clearTimeout(retryTimer); retryTimer = setTimeout(fn, 3000); };
     const redial = () => { if (!rebuilding) retry(openConn); };
     const rebuild = () => { rebuilding = true; retry(() => { peer.destroy(); connect(); }); };
+    // The broker only does the handshake, so losing it doesn't end a call that's already up, and PeerJS goes
+    // back to it by itself. But a phone that changed networks lost both: look again once WebRTC has had time to notice.
+    let linkCheck = null;
+    const checkLink = () => { linkCheck ||= setTimeout(() => {
+      linkCheck = null;
+      if (conn && conn.open && !/^(connected|completed)$/.test(conn.peerConnection.iceConnectionState)) { peer.destroy(); connect(); }
+    }, 8000); };
     function connect() {
       clearTimeout(retryTimer); rebuilding = false;
       if (!peer || peer.destroyed) {
         peer = new Peer({ debug: 1, config: ICE.config });
-        peer.on("open", () => ICE.ready().then(openConn));
+        peer.on("open", () => ICE.ready().then(() => { if (!conn || !conn.open) openConn(); }));
         peer.on("call", call => {
           call.answer(undefined, { sdpTransform: Quality.preferH264 });
           call.on("stream", s => {
@@ -457,6 +479,8 @@
           if (err.type === "peer-unavailable") {
             overlay("Not sharing right now", "This page will connect as soon as Chris opens the share page.");
             redial();
+          } else if (err.type === "network" && conn && conn.open) {
+            checkLink();
           } else if (err.type === "network" || err.type === "server-error") {
             overlay("Connection lost", "Retrying…");
             rebuild();
@@ -483,7 +507,7 @@
         }
         if (msg.type === "waiting") { clearVideo(); show($("toolbar"), false); overlay("Connected", "Waiting for Chris to pick a screen…"); }
         if (msg.type === "live" && !video.srcObject) overlay("Starting video…");
-        if (msg.type === "ended") { clearVideo(); show($("toolbar"), false); overlay("Sharing ended", "This page will reconnect automatically if he starts again."); }
+        if (msg.type === "ended") { clearVideo(); show($("toolbar"), false); overlay("Sharing ended", "This page will reconnect automatically if Chris starts again."); }
       });
       conn.on("close", () => {
         if (conn !== c) return; // stale connection (already replaced): ignore, as offscreen.js does
@@ -493,10 +517,16 @@
     // Ask for a name first; the host sees it next to Allow / Deny.
     show($("nameGate"));
     $("nameInput").value = store.get("ss-name") || "";
+    const stopPeek = Peek.watch(PREFIX + code, info => {
+      $("peekDot").className = "dot " + (info && info.live === true ? "live" : "");
+      $("peekText").textContent = !info ? "Not sharing right now. Ask anyway and you'll connect when it starts."
+        : info.live === true ? "Live now" : "Chris is here but hasn't picked a screen yet.";
+      show($("peek"));
+    });
     $("nameForm").onsubmit = e => {
       e.preventDefault();
       myName = cleanName($("nameInput").value);
-      store.set("ss-name", myName);
+      store.set("ss-name", myName); stopPeek();
       show($("nameGate"), false); show($("viewer"));
       connect();
     };

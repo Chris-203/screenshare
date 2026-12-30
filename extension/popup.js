@@ -12,6 +12,7 @@ const LABELS = {
   "partner-offline": () => "Waiting for the host to come online…",
   reconnecting: () => "Reconnecting…",
   "party-full": () => "This party is full.",
+  "name-taken": () => "That name is already taken.",
   "room-busy": () => "Room still open from last time, waiting for it to close…",
   "room-taken": () => "Someone else has this room open. Leave and pick another name.",
 };
@@ -28,6 +29,8 @@ async function render() {
   $("codeHint").textContent = s.party.role === "host" ? "Send the invite link or this code to everyone joining" : "You joined party";
   $("stat").textContent = (LABELS[s.status] || (() => s.status))(s.partnerName);
   $("dot").className = "dot" + (s.status === "connected" ? " on" : "");
+  show($("rename"), s.status === "name-taken");
+  show($("invite"), s.status !== "name-taken");
   show($("bind"), !s.isPartyTab);
   show($("ctrlRow"), s.party.role === "host");
   if (document.activeElement !== $("hostOnly")) $("hostOnly").checked = !!s.hostOnly;
@@ -94,6 +97,13 @@ $("invite").onclick = async () => {
   if (!r || !r.ok) return err("Start or join a party first.");
   await navigator.clipboard.writeText(r.link);
   $("invite").textContent = "Copied"; setTimeout(() => $("invite").textContent = "Copy invite link", 1200);
+};
+$("rename").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("newName").value.trim();
+  if (!name) return $("newName").focus();
+  chrome.storage.local.set({ name }); $("name").value = name;
+  await bg({ cmd: "rename", name }); $("newName").value = ""; render();
 };
 $("hostOnly").onchange = async () => { await bg({ cmd: "setControl", hostOnly: $("hostOnly").checked }); render(); };
 $("leave").onclick = async () => { await bg({ cmd: "leave" }); render(); };

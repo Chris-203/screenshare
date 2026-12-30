@@ -18,6 +18,7 @@
   .join { border-top: 1px solid var(--line); padding-top: 14px; }
   .status { margin: 10px 0 14px; }
   #requests { margin-bottom: 14px; }
+  #rename { margin-bottom: 14px; }
   .check { margin-bottom: 14px; font-size: 14px; }
   .two > button { flex: 1; }
   .err { color: var(--bad); margin-top: 12px; }
@@ -41,6 +42,8 @@
     <div class="code" id="codeOut"></div>
     <p class="note" id="codeHint">Send the invite link or this code to everyone joining</p>
     <div class="status" role="status"><span class="dot" id="dot"></span><span id="stat"></span></div>
+    <form id="rename" class="field hidden"><label for="newName">Enter a different name</label>
+      <div class="row"><input id="newName" type="text" maxlength="20" autocomplete="off" spellcheck="false"><button class="primary">Join</button></div></form>
     <div id="requests" class="hidden"></div>
     <label id="ctrlRow" class="check hidden"><input type="checkbox" id="hostOnly"> Only I can play, pause and skip</label>
     <button id="bind" class="full hidden">Sync this tab instead</button>
