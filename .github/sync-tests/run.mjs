@@ -257,6 +257,7 @@ async function partySuite(hub, web) {
     };
     await join();
     await expectPausedInSync("party", "Viewer joins before anything plays", host, viewer);
+    check("party", "Host sees the viewer's name in the status line", await host.textContent("#hostStatus") === "Tester is in the party");
     await scenario("party", host, viewer, hub, { host: "Host", viewer: "Viewer" });
 
     // Joining a party that is already playing.
