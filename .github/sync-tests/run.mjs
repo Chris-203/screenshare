@@ -248,6 +248,14 @@ async function partySuite(hub, web) {
     await host.press("#urlInput", "Enter");
     await hasVideo(host);
 
+    // The guest's first screen: what's on, before asking and without the host being asked anything.
+    const peek = () => viewer.evaluate(() => document.getElementById("peek").classList.contains("hidden") ? "" : `${document.getElementById("peekNote").textContent}|${document.getElementById("peekTitle").textContent}`);
+    await viewer.goto(`${base}/party.html?r=ZZZZZZ`);
+    check("party", "Guest sees that a party isn't open yet", /hasn't opened the party yet/.test(await until("the closed party note", peek)));
+    await viewer.goto(`${base}/party.html?r=${code}`);
+    check("party", "Guest sees what's picked before asking to join", await until("the title", peek) === "Up next|sample.webm");
+    check("party", "Looking doesn't ask the host for anything", await host.evaluate(() => !document.querySelector("#requests .req")));
+
     const join = async () => {
       await viewer.goto(`${base}/party.html?r=${code}`);
       await viewer.fill("#nameInput", "Tester");
@@ -257,6 +265,7 @@ async function partySuite(hub, web) {
     };
     await join();
     await expectPausedInSync("party", "Viewer joins before anything plays", host, viewer);
+    check("party", "Host sees the viewer's name in the status line", await host.textContent("#hostStatus") === "Tester is in the party");
     await scenario("party", host, viewer, hub, { host: "Host", viewer: "Viewer" });
 
     // Joining a party that is already playing.
@@ -274,6 +283,18 @@ async function partySuite(hub, web) {
     await host.setViewportSize({ width: 1280, height: 720 });
     const beside = await host.evaluate(() => { const c = document.getElementById("chat").getBoundingClientRect(), v = document.getElementById("hostStage").getBoundingClientRect(); return getComputedStyle(document.getElementById("chat")).visibility === "visible" && c.width > 200 && c.left >= v.right; });
     check("party", "Host's chat sits beside the video on a wide screen", beside);
+
+    // The link that just played is listed on the host's empty screen, loads with one click, and can be cleared.
+    await host.reload();
+    await until("the recent list", () => host.$("#recentList button"));
+    check("party", "Host's empty screen lists the last video", await host.textContent("#recentList") === "sample.webm");
+    await host.click("#recentList button");
+    await hasVideo(host);
+    check("party", "Clicking a recent video loads it", await host.evaluate(() => document.getElementById("hostEmpty").classList.contains("hidden")));
+    await host.reload();
+    await host.click("#recentClear");
+    await host.reload();
+    check("party", "Clear list empties it for good", await host.evaluate(() => document.getElementById("recent").classList.contains("hidden")));
   } finally {
     await Promise.all(browsers.map(b => b.close().catch(() => {})));
   }
@@ -338,7 +359,13 @@ async function extensionSuite(hub, web) {
     // The host starts with a saved room name, so the code (and the invite link) is the room's.
     const started = await until("the host to start a party", async () => { const r = await host.bg({ cmd: "start", name: "Host", room: "movie night" }); return r && r.ok && r; });
     check("extension", "Saved room name becomes the party code", started.party.code === "MOVIE-NIGHT", started.party.code);
-    await until("the guest to join", async () => { const r = await guest.bg({ cmd: "join", code: started.party.code, name: "Guest" }); return r && r.ok; });
+    await until("the guest to join", async () => { const r = await guest.bg({ cmd: "join", code: started.party.code, name: "host" }); return r && r.ok; });
+    // The host's name is taken: the guest is asked for another on the page, and only then does the host get the request.
+    const joinUi = await shadow(guest.page);
+    const asked = await until("the guest to be asked for another name", () => joinUi(() => !document.getElementById("taken").hidden && document.getElementById("tlbl").textContent), 15000).catch(() => "");
+    const early = ((await host.bg({ cmd: "status" })).requests || []).length;
+    check("extension", "Joining with a taken name asks for another", !!asked && !early, asked || "nothing shown");
+    await joinUi(() => { document.getElementById("tname").value = "Guest"; document.getElementById("taken").requestSubmit(); });
     // The host has to let the guest in. The real Allow buttons are in the popup and in the tab's
     // closed shadow root, and the service worker only takes that answer from those two places,
     // so the worker hands the answer to the offscreen document here the way it does for them.
@@ -392,6 +419,14 @@ async function extensionSuite(hub, web) {
     // Chat: the same checks through the extension's on-page panel, plus a rename reaching the host's party list.
     await chatChecks("extension", await shadow(host.page), await shadow(guest.page), { host: "Host", viewer: "Guest" },
       async () => (await host.once({ cmd: "status" })).partnerName);
+
+    // Changing to a name someone else has: refused, and the old name stays.
+    await sleep(1000);   // the host takes one rename every 2 s
+    const nameUi = await shadow(guest.page), nameWas = (await host.once({ cmd: "status" })).partnerName;
+    await nameUi(() => { const n = document.getElementById("pname"); n.value = "Host"; n.dispatchEvent(new Event("change", { bubbles: true })); });
+    const told = await until("the guest to be told", () => nameUi(() => { const t = document.getElementById("ttxt").textContent; return /already taken/.test(t) && t; }), 8000).catch(() => "");
+    const nameNow = (await host.once({ cmd: "status" })).partnerName, kept = (await guest.once({ cmd: "status" })).party.name;
+    check("extension", "Changing to a taken name is refused", !!told && nameNow === nameWas && kept === nameWas, `${told || "nothing shown"} Host lists ${nameNow}, guest has ${kept}`);
 
     await videoChat(host, guest);
     await bubbleControls(host);
@@ -883,6 +918,7 @@ async function screenSuite(web) {
     const viewer = await viewerPage(browsers[1], "viewer");
     const join = async (page, name) => {
       await page.goto(`${base}/index.html?w=${code}`);
+      ok(`${name} sees that the screen is live before asking`, await until("the live note", () => page.$eval("#peek", p => p.classList.contains("hidden") ? "" : p.textContent)) === "Live now");
       await page.fill("#nameInput", name);
       await page.click("#nameForm button");   // the one click the viewer makes before the picture arrives
       await until("the host's Allow button", () => host.$("#requests .req button.primary"));
