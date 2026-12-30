@@ -507,7 +507,7 @@
         }
         if (msg.type === "waiting") { clearVideo(); show($("toolbar"), false); overlay("Connected", "Waiting for Chris to pick a screen…"); }
         if (msg.type === "live" && !video.srcObject) overlay("Starting video…");
-        if (msg.type === "ended") { clearVideo(); show($("toolbar"), false); overlay("Sharing ended", "This page will reconnect automatically if he starts again."); }
+        if (msg.type === "ended") { clearVideo(); show($("toolbar"), false); overlay("Sharing ended", "This page will reconnect automatically if Chris starts again."); }
       });
       conn.on("close", () => {
         if (conn !== c) return; // stale connection (already replaced): ignore, as offscreen.js does
