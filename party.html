@@ -435,9 +435,10 @@
   function ytStart(url) { const m = String(url).match(/[?&#]t=(\d+)/); return m ? +m[1] : 0; }
 
   let ytApi;
-  const loadYT = () => ytApi ||= new Promise(res => {
+  const loadYT = () => ytApi ||= new Promise((res, rej) => {
     window.onYouTubeIframeAPIReady = res;
     const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.append(s);
+    s.onerror = () => { ytApi = null; s.remove(); rej(new Error("YouTube didn't load")); };   // the next try starts over
   });
 
   // ------------------------------------------------------------------ player adapters
@@ -465,7 +466,7 @@
 
   async function ytAdapter(container, id, start, hooks) {
     await loadYT();
-    const host = document.createElement("div"); host.id = "yt"; container.append(host);
+    const box = document.createElement("div"), host = document.createElement("div"); host.id = "yt"; box.append(host); container.append(box);
     let state = -1;
     const A = {
       kind: "yt", lastOwnSeek: 0, lastOwnPlay: 0, player: null,
@@ -480,7 +481,7 @@
       pause: () => A.player.pauseVideo(),
       seek: t => { A.lastOwnSeek = now(); A.player.seekTo(Math.max(0, t), true); },
       rate: () => {},
-      destroy: () => { try { A.player.destroy(); } catch {} const el = document.getElementById("yt"); el && el.remove(); },
+      destroy: () => { try { A.player.destroy(); } catch {} box.remove(); },
     };
     await new Promise(res => {
       A.player = new YT.Player(host, {
@@ -530,7 +531,7 @@
     const S = { v: 0, kind: null, src: null, name: null, size: 0, title: "", paused: true, t: 0, at: Date.now(), dur: 0, hostOnly: false };
     let A = null;                 // current adapter
     let stream = null;            // captureStream() for local files
-    let autoPaused = false;
+    let autoPaused = false, loadToken = 0;
     const stalled = new Set();
     const viewers = new Map();    // peerId -> { conn, call, wantsStream, name, ok, row, limit }; ok = allowed by the host
     const passes = new Set();     // handed to allowed viewers so a dropped connection can rejoin without asking again
@@ -602,6 +603,7 @@
 
     // ---- loading sources
     function clearSource() {
+      loadToken++;
       if (A) A.destroy();
       A = null;
       if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
@@ -624,7 +626,17 @@
       clearSource(); show($("hostEmpty"), false);
       Object.assign(S, { kind: "yt", src: id, name: null, size: 0, title: "YouTube", paused: true, t: ytStart(url), at: Date.now() });
       pushState();
-      A = await ytAdapter(stage, id, S.t, hooks);
+      const token = loadToken;
+      try {
+        const a = await ytAdapter(stage, id, S.t, hooks);
+        if (token !== loadToken) return a.destroy();   // something else was picked while YouTube loaded
+        A = a;
+      } catch {
+        if (token !== loadToken) return;
+        Object.assign(S, { kind: null, src: null }); pushState();
+        show($("hostEmpty")); toast("YouTube didn't load. Check your connection or ad blocker, then try again.");
+        return;
+      }
       sync();
     }
     function loadUrl(url) {
@@ -930,7 +942,12 @@
       overlay(null);
       if (S.kind === "yt") {
         mode = "sync";
-        const a = await ytAdapter(stage, S.src, expected(), viewerHooks);
+        let a;
+        try { a = await ytAdapter(stage, S.src, expected(), viewerHooks); }
+        catch {
+          if (token === loadToken) overlay("YouTube didn't load", "Check your connection or ad blocker, then tap to try again.", { spin: false, join: true });
+          return;
+        }
         if (token !== loadToken) return a.destroy();
         A = a;
       } else if (S.kind === "url" || (S.kind === "file" && myFileKey === fileKey(S))) {
