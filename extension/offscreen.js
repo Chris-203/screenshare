@@ -30,6 +30,13 @@ const status = (s, extra) => toBg(Object.assign({ type: "peerStatus", status: s 
 const hostId = () => `${PREFIX}${party.code}-host`;
 const guestId = () => `${PREFIX}${party.code}-guest${party.id ? "-" + party.id : ""}`;
 const cleanName = n => String(n == null ? "" : n).replace(/\s+/g, " ").trim().slice(0, 20) || "Guest";
+// Ads and loading are tracked by name, so two people in one party can't share one: the second "Guest" is "Guest 2".
+function freeName(name, g) {
+  const taken = new Set([party.name, ...[...guests.values()].filter(x => x !== g).map(x => x.name)]);
+  let out = name;
+  for (let n = 2; taken.has(out); n++) out = `${name.slice(0, 17)} ${n}`;
+  return out;
+}
 const newPass = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
 const listNames = a => a.length < 2 ? (a[0] || "") : a.length <= 3 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : `${a[0]}, ${a[1]} and ${a.length - 2} others`;
 const sendTo = (c, msg) => { if (c && c.open) { try { c.send(msg); } catch {} } };
@@ -171,10 +178,10 @@ function onGuest(c) {
     if (m.type === "hello") {
       if (greeted) return;
       greeted = true; clearTimeout(noHello);
-      g.name = cleanName(m.name);
       // The same person coming back (same peer ID) replaces their old connection.
       const old = guests.get(c.peer);
       if (old) { clearTimeout(old.joinTimer); guests.delete(c.peer); hangUp(old.conn); }
+      g.name = freeName(cleanName(m.name), g);
       const known = typeof m.pass === "string" && passes.has(m.pass);
       if (allowed().length >= MAX_GUESTS) { hangUp(c, { type: "busy" }); if (old) { sendRoster(); hostStatus(); } return; }
       guests.set(c.peer, g);
@@ -196,7 +203,7 @@ function onGuest(c) {
     if (m.type === "rename") {
       // A guest changed their name in the chat. Everyone's list and the host's tab follow.
       if (Date.now() - (g.renamedAt || 0) < 2000) return;
-      const name = cleanName(m.name);
+      const name = freeName(cleanName(m.name), g);
       if (name === g.name) return;
       g.renamedAt = Date.now(); g.name = name; sendRoster(); hostStatus();
       return;
@@ -288,6 +295,7 @@ function rename(name) {
   party.name = cleanName(name);
   if (party.role === "guest") { if (welcomed) sendTo(conn, { type: "rename", name: party.name }); return; }
   for (const g of guests.values()) if (g.ok) sendTo(g.conn, { type: "hostname", name: party.name });
+  for (const g of guests.values()) if (g.name === party.name) { g.name = freeName(g.name, g); sendRoster(); hostStatus(); }
 }
 
 chrome.runtime.onMessage.addListener((m, _sender, reply) => {
