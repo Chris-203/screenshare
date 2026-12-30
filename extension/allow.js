@@ -1,4 +1,4 @@
-// Watch Sync — asks Chrome for the camera and mic once, from the extension's own page.
+// Stream Sync — asks Chrome for the camera and mic once, from the extension's own page.
 // Inside a streaming site the video chat frame can't always show Chrome's question itself,
 // but once the extension is allowed here, the frame is allowed too. Nothing is kept running.
 

@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Watch Sync",
+  "name": "Stream Sync",
   "version": "1.0.0",
   "description": "Private Teleparty-style sync: play, pause and skip together on Netflix, Disney+, Max, Hulu, Prime Video and more.",
   "permissions": ["storage", "offscreen"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_popup": "popup.html", "default_title": "Watch Sync" },
+  "action": { "default_popup": "popup.html", "default_title": "Stream Sync" },
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
   "web_accessible_resources": [
     {

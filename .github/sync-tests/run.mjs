@@ -6,7 +6,7 @@
 //   cd .github/sync-tests && npm ci && npx playwright install chromium
 //   node run.mjs                 both suites
 //   node run.mjs party           only the watch party page (party.html)
-//   node run.mjs extension       only the Watch Sync extension
+//   node run.mjs extension       only the Stream Sync extension
 //   node run.mjs screen          only the screen share page's sound (index.html)
 //   node run.mjs party --fault   drops sync messages on purpose; must exit 1
 //
@@ -305,7 +305,7 @@ async function partySuite(hub, web) {
 // site is a stand-in page answered locally for a youtube.com address, so the content script
 // runs on it exactly as it would on the real site.
 async function extensionSuite(hub, web) {
-  console.log(`\nWatch Sync extension. Network ${NET.delay}-${NET.delay + NET.jitter} ms each way.`);
+  console.log(`\nStream Sync extension. Network ${NET.delay}-${NET.delay + NET.jitter} ms each way.`);
   const work = mkdtempSync(join(tmpdir(), "sync-tests-"));
   const ext = join(work, "extension");
   cpSync(join(root, "extension"), ext, { recursive: true });
@@ -454,7 +454,7 @@ async function extensionSuite(hub, web) {
     const invite = await host.once({ cmd: "invite" });
     const link = invite && invite.ok ? invite.link : "";
     check("extension", "Invite link carries the code and the title", link.startsWith(INVITE_PAGE + "?join=" + started.party.code) && link.includes("&to=" + encodeURIComponent(third)), link || "no link");
-    // Someone without Watch Sync gets the install steps instead.
+    // Someone without Stream Sync gets the install steps instead.
     const plain = await chromium.launch({ args: LAUNCH_ARGS });
     try {
       const p = await plain.newPage();
@@ -462,7 +462,7 @@ async function extensionSuite(hub, web) {
       await p.goto(link);
       await sleep(3200);
       const text = await p.textContent("#inviteText");
-      check("extension", "Without Watch Sync the link shows install steps", /Install Watch Sync first/.test(text) && text.includes(started.party.code), text);
+      check("extension", "Without Stream Sync the link shows install steps", /Install Stream Sync first/.test(text) && text.includes(started.party.code), text);
     } finally { await plain.close(); }
     await guest.page.goto(link);
     let landed = true;
@@ -490,7 +490,7 @@ async function shadow(page) {
     const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
     const find = n => { if (!n) return null; for (const r of n.shadowRoots || []) if (r.shadowRootType === "closed") return r; for (const c of n.children || []) { const f = find(c); if (f) return f; } return null; };
     const sr = find(root);
-    if (!sr) throw new Error("no Watch Sync panel on the page");
+    if (!sr) throw new Error("no Stream Sync panel on the page");
     const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: sr.backendNodeId });
     const src = `function () { const document = { getElementById: id => this.getElementById(id) }; return (${fn.toString()})(); }`;
     const r = await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: src, returnByValue: true, awaitPromise: true });
@@ -726,7 +726,9 @@ async function adBreak(who, inAd, hostPage, guestPage, style = "youtube") {
 // the media is a real RTCPeerConnection between the two browsers.
 async function videoChat(host, guest) {
   console.log("\nVideo chat");
-  const vc = async s => { const p = await s.ctx.newPage(); watchErrors(p, "video chat"); await p.goto(`chrome-extension://${s.id}/vc.html`); return p; };
+  // Wait for vc.js to draw your own tile, not for the browser's "load" event: now and then that event never
+  // reaches the test even though the page is up and working, and the run died there after 30 s.
+  const vc = async s => { const p = await s.ctx.newPage(); watchErrors(p, "video chat"); await p.goto(`chrome-extension://${s.id}/vc.html`, { waitUntil: "commit" }); await p.waitForSelector(".tile.me"); return p; };
   // What one side sees of the other: [has a live picture, mic shown as on].
   const remote = p => p.evaluate(() => {
     const t = document.querySelector(".tile:not(.me)"); if (!t) return null;

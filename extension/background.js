@@ -1,4 +1,4 @@
-// Watch Sync — service worker.
+// Stream Sync — service worker.
 // Routes messages between the popup, the synced tab's content script, and the
 // offscreen document that holds the peer-to-peer connection (it survives page
 // reloads and navigation, unlike a content script).
@@ -146,7 +146,7 @@ async function handle(m, sender) {
       const code = cleanCode(m.code), page = siteUrl(m.url);
       if (!okCode(code)) return { ok: false, error: "This invite link is broken. Ask for a new one." };
       if (s.party && s.party.code === code && s.party.role === "host") return { ok: false, error: "That's the link to your own party. Send it to the people joining." };
-      if (!page) return { ok: false, error: `Open the show, then click the Watch Sync button and join with the code ${code}.` };
+      if (!page) return { ok: false, error: `Open the show, then click the Stream Sync button and join with the code ${code}.` };
       // Opening someone's link means "put me in that party", so a different party you're in ends first.
       if (s.party && s.party.code !== code) await handle({ to: "bg", cmd: "leave" }, {});
       await setState({ pendingJoin: { tabId: sender.tab.id, code, at: Date.now() } });

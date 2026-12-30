@@ -10,7 +10,7 @@ Everything is static: no build step, no bundler, and no package.json outside the
 | `index.html` | Screen share. Host captures a screen with `getDisplayMedia` and calls each viewer over WebRTC. |
 | `party.html` | Watch party. Synced YouTube, direct video URL, or a local file (the viewer plays their own copy, or the host streams it). |
 | `sync.html` | Install and usage page for the extension, and the target of its invite links (`sync.html?join=CODE&to=PAGE`). One small inline script that shows install steps when the extension doesn't answer. |
-| `extension/` | Watch Sync, a Manifest V3 extension for Chrome and Edge that syncs play, pause and seek on streaming sites. |
+| `extension/` | Stream Sync, a Manifest V3 extension for Chrome and Edge that syncs play, pause and seek on streaming sites. |
 | `extension/ice.js` | ICE server config for all three tools. Fetches TURN credentials from the Worker, falls back to PeerJS defaults. |
 | `DESIGN.md` | How everything looks and why: colors, type, layouts, icons. Read it before changing any styling. |
 | `extension/theme.css` | Fonts, colors and icons, used by every page and every extension page. |
@@ -23,7 +23,7 @@ Everything is static: no build step, no bundler, and no package.json outside the
 | `extension/vc.html`, `vc.js` | Video chat: camera and mic bubbles, shown by `content.js` in a frame on the party's tab. |
 | `extension/allow.html`, `allow.js` | Asks Chrome for the camera and mic from the extension's own page, when the frame on a streaming site can't. |
 | `worker/` | Cloudflare Worker that mints short-lived TURN credentials. Deployed by hand, see `worker/README.md`. |
-| `watch-sync.zip` | Built by CI from `extension/`. Linked from `sync.html`. |
+| `stream-sync.zip` | Built by CI from `extension/`. Linked from `sync.html`. |
 | `.github/workflows/build-extension.yml` | On pushes to `main` that touch `extension/`: downloads PeerJS into `extension/peerjs.min.js`, zips the extension, commits both back to `main`. |
 | `.github/workflows/check-extension.yml` | On every pull request and push to `main`: runs `.github/scripts/check-extension.mjs`, then the sync drift tests. |
 | `.github/sync-tests/` | Sync drift tests: `run.mjs`, the PeerJS stand-in `fake-peer.js`, a 150 second test video, and the only `package.json` in the repo (Playwright and `ws`, used by CI and nowhere else). |
@@ -49,7 +49,7 @@ The extension's contexts only talk through `chrome.runtime` messages. A message 
 - Keep it dependency-free and build-free. Plain ES2020+ classic scripts, no modules, no frameworks, no npm packages.
 - Match the existing style: two-space indent, double quotes, semicolons, compact one-line helpers, `$ = id => document.getElementById(id)`.
 - Extension pages cannot run inline or remote scripts (MV3 content security policy). Any library must be a file inside `extension/`.
-- Do not hand-edit `extension/peerjs.min.js` or `watch-sync.zip`. The build workflow overwrites and commits them, so `main` can gain a "Build extension zip" commit right after a merge. Pull before pushing again.
+- Do not hand-edit `extension/peerjs.min.js` or `stream-sync.zip`. The build workflow overwrites and commits them, so `main` can gain a "Build extension zip" commit right after a merge. Pull before pushing again.
 - If you add a streaming site, add it to `content_scripts[0].matches` and `web_accessible_resources[0].matches` in `extension/manifest.json`, the site list in `sync.html`, and the error text in `background.js`.
 - If you change the version of PeerJS, change it everywhere it appears: both HTML pages and the build workflow.
 - Colors, fonts and icons come from `extension/theme.css`. `content.js` can't load it on a streaming site, so it repeats the colors and draws its icons inline: change both together. No emoji as icons; reactions and avatars are the only emoji.

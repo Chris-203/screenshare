@@ -1,4 +1,4 @@
-// Watch Sync — content script on streaming sites.
+// Stream Sync — content script on streaming sites.
 // Watches the page's <video>, sends your play/pause/seek to your partner,
 // and applies theirs. Each person plays from their own account; only
 // tiny control messages travel between you.
@@ -368,7 +368,7 @@
   // ------------------------------------------------------------ video chat
   // The tiles, camera and mic live in vc.html, an extension page shown in a frame here. The frame has
   // the extension's own origin, so the site's scripts can't read the video, and Chrome asks for the
-  // camera and mic for Watch Sync rather than for the streaming site. It only exists while it is open.
+  // camera and mic for Stream Sync rather than for the streaming site. It only exists while it is open.
   // – hides the videos but keeps you in the call (audio keeps playing, others still see you); the camera button,
   // with a green dot while you're in, brings them back. × leaves video chat.
   const VC_MIN_W = 120, VC_MAX_W = 520;
@@ -517,7 +517,7 @@
       "room-busy": ["Waiting for the room to close from last time…", false],
       "room-taken": ["Someone else has this room open", false],
     };
-    const [t, on] = map[linkStatus] || ["Watch Sync", false];
+    const [t, on] = map[linkStatus] || ["Stream Sync", false];
     const waits = waitingOn();
     if (on && myAd) pill(waits.length ? `Ad break. Waiting for ${namesOf(waits)} too` : "You're in an ad. Everyone will wait for you", true, true);
     else if (on && myBuf) pill(waits.length ? `Your video is loading. Waiting for ${namesOf(waits)} too` : "Your video is loading. Everyone will wait for you", true, true);

@@ -1,4 +1,4 @@
-// Watch Sync — runs in Netflix's own page context.
+// Stream Sync — runs in Netflix's own page context.
 // Netflix crashes (error M7375) if a video's currentTime is set directly,
 // so seeks and play/pause go through Netflix's internal player API instead.
 (() => {

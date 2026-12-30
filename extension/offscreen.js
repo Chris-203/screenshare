@@ -1,4 +1,4 @@
-// Watch Sync — offscreen document.
+// Stream Sync — offscreen document.
 // Holds the PeerJS connections for the party and keeps clocks aligned, so
 // timestamps from another person's side can be translated into ours.
 //

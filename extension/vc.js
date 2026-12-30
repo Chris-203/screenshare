@@ -1,4 +1,4 @@
-// Watch Sync — video chat. Runs in vc.html, which content.js shows in a small frame on the party's tab.
+// Stream Sync — video chat. Runs in vc.html, which content.js shows in a small frame on the party's tab.
 // Camera and mic go straight to each other person who has video chat open (one RTCPeerConnection
 // per person). The offers, answers and ICE candidates travel over the party's own connection
 // (offscreen.js), so only people the host let in can reach you.
