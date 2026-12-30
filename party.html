@@ -42,6 +42,25 @@
   /* stage */
   .stage video, .stage iframe, .stage #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
   .stage .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
+  /* the host's empty stage: the last few links, ready to play again */
+  .stage .empty { align-content: safe center; gap: 24px; overflow-y: auto; }
+  .recent { width: 100%; max-width: 760px; text-align: left; }
+  .rhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .rhead h2 { font-size: 17px; color: var(--text); }
+  .rhead button { background: transparent; color: var(--muted); font-size: 14px; padding: 4px 0; min-height: 32px; }
+  .rlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .rlist button { display: block; background: transparent; padding: 0; text-align: left; font-weight: 400; font-size: 15px; line-height: 1.35; }
+  .rlist .pic { display: grid; place-items: center; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: var(--radius); background: var(--raised); overflow: hidden; color: var(--muted); font-size: 24px; }
+  .rlist .pic img { width: 100%; height: 100%; object-fit: cover; }
+  .rlist .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  @media (hover: hover) { .rlist button:hover { background: transparent; } .rlist button:hover .name { text-decoration: underline; } .rhead button:hover { background: transparent; color: var(--text); } }
+  @media (max-width: 700px) {
+    #hostStage:has(#recent:not(.hidden)):has(#hostEmpty:not(.hidden)) { aspect-ratio: auto; max-height: none; }
+    #hostStage:has(#recent:not(.hidden)) .empty { position: static; }
+    .rlist { grid-template-columns: 1fr; gap: 12px; }
+    .rlist button { display: flex; align-items: center; gap: 12px; }
+    .rlist .pic { flex: none; width: 112px; margin: 0; }
+  }
   .opts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 16px; }
 
   /* On a wide screen the host's chat sits in the side column instead of sliding over the video. */
@@ -181,7 +200,13 @@
   </div>
 
   <div class="screenbox stage" id="hostStage">
-    <div class="empty" id="hostEmpty">Pick something to watch. Whoever's in the party will see it load right away.</div>
+    <div class="empty" id="hostEmpty">
+      <div id="recent" class="recent hidden">
+        <div class="rhead"><h2>Watched recently</h2><button id="recentClear" type="button">Clear list</button></div>
+        <div id="recentList" class="rlist"></div>
+      </div>
+      <p>Pick something to watch. Whoever's in the party will see it load right away.</p>
+    </div>
   </div>
   <div class="opts">
     <label class="check"><input type="checkbox" id="waitOpt" checked> Pause for everyone if someone is buffering</label>
@@ -587,7 +612,7 @@
       event: type => {
         if (A && A.title) S.title = A.title() || S.title;
         // Host's own player changed: re-anchor and tell everyone right away.
-        if (type === "play" || type === "yt1") { if (autoPaused) { autoPaused = false; } }
+        if (type === "play" || type === "yt1") { if (autoPaused) { autoPaused = false; } remember(); }
         if (type === "loadedmetadata" && S.kind === "file") ensureStream();
         sync();
       },
@@ -617,6 +642,36 @@
       A = htmlAdapter(hv, hooks);
       pushState();
     }
+    // ---- the last few links that played, kept in this browser only. Files aren't listed: a page can't reopen them.
+    const recents = () => {
+      let list; try { list = JSON.parse(store.get("wp-recent")); } catch {}
+      return (Array.isArray(list) ? list : []).filter(r => r && typeof r.title === "string" && typeof r.src === "string" && (r.kind === "yt" ? ytId(r.src) === r.src : /^https?:\/\//.test(r.src))).slice(0, 3);
+    };
+    function remember() {
+      if (S.kind !== "yt" && S.kind !== "url") return;
+      const { kind, src, title } = S;
+      store.set("wp-recent", JSON.stringify([{ kind, src, title }, ...recents().filter(r => r.src !== src)].slice(0, 3)));
+    }
+    function renderRecents() {
+      const list = recents();
+      show($("recent"), list.length > 0);
+      $("recentList").replaceChildren(...list.map(r => {
+        const b = document.createElement("button"); b.type = "button";
+        const pic = document.createElement("span"); pic.className = "pic";
+        const icon = document.createElement("span"); icon.className = "i i-play";
+        if (r.kind === "yt") {
+          const img = document.createElement("img"); img.alt = ""; img.src = `https://i.ytimg.com/vi/${r.src}/hqdefault.jpg`;
+          img.onerror = () => pic.replaceChildren(icon); pic.append(img);
+        } else pic.append(icon);
+        const name = document.createElement("span"); name.className = "name"; name.textContent = r.title || "Video link";
+        b.append(pic, name);
+        b.onclick = () => r.kind === "yt" ? loadYouTube(r.src) : loadUrl(r.src);
+        return b;
+      }));
+    }
+    $("recentClear").onclick = () => { store.set("wp-recent", "[]"); renderRecents(); };
+    renderRecents();
+
     $("ctrlOpt").onchange = () => { S.hostOnly = $("ctrlOpt").checked; sync(); };
     $("ytForm").onsubmit = e => { e.preventDefault(); loadYouTube($("ytInput").value.trim()); };
     $("urlForm").onsubmit = e => { e.preventDefault(); loadUrl($("urlInput").value.trim()); };

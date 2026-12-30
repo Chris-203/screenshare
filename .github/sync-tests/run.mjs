@@ -283,6 +283,18 @@ async function partySuite(hub, web) {
     await host.setViewportSize({ width: 1280, height: 720 });
     const beside = await host.evaluate(() => { const c = document.getElementById("chat").getBoundingClientRect(), v = document.getElementById("hostStage").getBoundingClientRect(); return getComputedStyle(document.getElementById("chat")).visibility === "visible" && c.width > 200 && c.left >= v.right; });
     check("party", "Host's chat sits beside the video on a wide screen", beside);
+
+    // The link that just played is listed on the host's empty screen, loads with one click, and can be cleared.
+    await host.reload();
+    await until("the recent list", () => host.$("#recentList button"));
+    check("party", "Host's empty screen lists the last video", await host.textContent("#recentList") === "sample.webm");
+    await host.click("#recentList button");
+    await hasVideo(host);
+    check("party", "Clicking a recent video loads it", await host.evaluate(() => document.getElementById("hostEmpty").classList.contains("hidden")));
+    await host.reload();
+    await host.click("#recentClear");
+    await host.reload();
+    check("party", "Clear list empties it for good", await host.evaluate(() => document.getElementById("recent").classList.contains("hidden")));
   } finally {
     await Promise.all(browsers.map(b => b.close().catch(() => {})));
   }
