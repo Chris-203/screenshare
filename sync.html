@@ -23,8 +23,10 @@
   .page > section > h2 + .sub { color: var(--muted); margin-top: 8px; max-width: 60ch; }
   code { background: var(--raised); border-radius: 4px; padding: 1px 6px; font: 14px var(--mono); }
   .invite { background: var(--raised); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
+  .hero h1 { font-size: 32px; line-height: 1.15; }
   .btn { width: 100%; justify-content: center; }
-  .sites { list-style: none; padding: 0; margin: 16px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 20px; font-weight: 600; }
+  .sites { list-style: none; padding: 0; margin: 20px 0 12px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; font-size: 20px; font-weight: 600; }
+  .sites li { padding: 12px 0; border-top: 1px solid var(--line); }
   /* Steps: what to do on the left, what you'll see on the right. */
   .steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 44px; }
   .steps li { display: grid; gap: 16px; }
@@ -32,13 +34,18 @@
   .steps .do::before { content: attr(data-n); font-size: 28px; line-height: 1.1; font-weight: 700; }
   .steps .do p { margin-top: 6px; max-width: 48ch; color: var(--muted); }
   .steps .do b, .steps .do code { color: var(--text); }
-  .more { display: grid; gap: 32px 56px; margin-top: 28px; }
-  .more p { margin-top: 6px; color: var(--muted); max-width: 60ch; }
+  .more { margin-top: 28px; }
+  .more > div { border-top: 1px solid var(--line); padding: 20px 0; }
+  .more p { margin-top: 6px; color: var(--muted); max-width: 65ch; }
   @media (min-width: 860px) {
     .page > section { margin-top: 104px; }
     .steps { gap: 56px; }
-    .steps li { grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; }
-    .more { grid-template-columns: 1fr 1fr; }
+    .steps li { grid-template-columns: 5fr 7fr; gap: 56px; align-items: start; }
+    .steps .btn { justify-self: start; width: auto; }
+    .hero h1 { font-size: 40px; line-height: 1.1; }
+    .sites { grid-template-columns: repeat(4, 1fr); column-gap: 28px; }
+    .more > div { display: grid; grid-template-columns: 5fr 7fr; gap: 12px 56px; padding: 24px 0; }
+    .more p { grid-column: 2; margin: 0; }
   }
 </style>
 </head>
@@ -72,7 +79,8 @@
     <p class="sub">It takes about a minute.</p>
     <ol class="steps">
       <li>
-        <div class="do" data-n="1"><div><h3>Download and unzip it</h3><p>Press <b>Download Stream Sync</b> above. On a Mac, double-click the zip. On Windows, right-click it and pick <b>Extract All</b>. Keep the folder where it is, because Chrome loads the extension from it.</p></div></div>
+        <div class="do" data-n="1"><div><h3>Download and unzip it</h3><p>On a Mac, double-click the zip. On Windows, right-click it and pick <b>Extract All</b>. Keep the folder where it is, because Chrome loads the extension from it.</p></div></div>
+        <a class="btn" href="stream-sync.zip" download>Download Stream Sync</a>
       </li>
       <li>
         <div class="do" data-n="2"><div><h3>Turn on Developer mode</h3><p>Type <code>chrome://extensions</code> in the address bar (<code>edge://extensions</code> in Edge) and switch on <b>Developer mode</b>. It's at the top right in Chrome and on the left in Edge.</p></div></div>

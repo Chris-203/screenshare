@@ -27,19 +27,20 @@
   /* ---------- host ---------- */
   #requests { margin-top: 24px; }
   #preview { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
-  .noscreen { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--muted); }
+  .noscreen { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; padding: 20px; color: var(--muted); }
   #preview:not(.hidden) + .noscreen { display: none; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; }
   .bar .check { margin-right: auto; }
-  .warn { color: var(--bad); font-size: 15px; margin-top: 16px; }
+  .warn { color: var(--bad); font-size: 14px; margin-top: 16px; }
   #stopBtn { color: var(--bad); }
   .tips { margin-top: 28px; }
   .tips p + p { margin-top: 10px; }
 
   /* ---------- viewer ---------- */
-  .gate { max-width: 460px; }
-  .gate h1 { margin: 12vh 0 12px; }
-  .gate form { margin-top: 24px; }
+  .gate { max-width: 460px; min-height: 100vh; min-height: 100dvh; display: grid; align-content: center; padding-bottom: 16px; }
+  .gate h1 { margin-bottom: 12px; }
+  .gate #peek { margin-bottom: 12px; }
+  .gate form { margin-top: 4px; }
   .gate .note { margin-top: 12px; text-wrap: pretty; }
   #viewer { position: fixed; inset: 0; background: #000; }
   #remote { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
@@ -50,12 +51,12 @@
   .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
   .toolbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
     display: flex; gap: 2px; padding: 4px; background: var(--panel); border-radius: var(--radius); transition: opacity .3s; }
-  .toolbar button { padding: 10px 14px; font-size: 15px; background: transparent; white-space: nowrap; }
+  .toolbar button { padding: 10px 14px; font-size: 14px; background: transparent; white-space: nowrap; }
   .toolbar button.on { background: var(--raised); }
   .toolbar button.off { color: var(--bad); }
   .toolbar button:disabled { opacity: 1; color: var(--muted); cursor: default; }
   .toolbar.faded:not(:focus-within) { opacity: 0; pointer-events: none; }
-  @media (max-width: 480px) { .toolbar { gap: 0; } .toolbar button { padding: 9px 8px; font-size: 14px; } .toolbar .i { display: none; } }
+  @media (max-width: 480px) { .toolbar { gap: 0; } .toolbar button { padding: 9px 8px; } .toolbar .i { display: none; } }
   @media (max-width: 370px) { .toolbar button { padding: 9px 5px; } }
   #tapToPlay { pointer-events: auto; }
   #unmuteBtn { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); white-space: nowrap; }
@@ -94,11 +95,10 @@
     <h1 class="sr">Share your screen</h1>
     <div class="screenbox">
       <video id="preview" class="hidden" muted playsinline autoplay></video>
-      <div class="noscreen">Your screen shows here once you pick one.</div>
+      <div class="noscreen"><p>Your screen shows here once you pick one.</p><button id="startBtn" class="primary" disabled>Choose screen or window</button></div>
     </div>
     <div class="bar">
       <label class="check"><input type="checkbox" id="withAudio" checked> Include computer sound</label>
-      <button id="startBtn" class="primary" disabled>Choose screen or window</button>
       <div class="row hidden" id="liveRow">
         <button id="switchBtn">Switch window</button>
         <button id="stopBtn">Stop</button>
@@ -124,7 +124,7 @@
 
 <!-- ============ VIEWER: NAME ============ -->
 <main id="nameGate" class="wrap gate hidden">
-  <h1>Watch Chris's screen</h1>
+  <h1 class="ask-title">Watch Chris's screen</h1>
   <div id="peek" class="status hidden" role="status"><span id="peekDot" class="dot"></span><span id="peekText"></span></div>
   <form id="nameForm" class="field">
     <label for="nameInput">Your name</label>

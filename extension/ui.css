@@ -1,5 +1,6 @@
 /* Shared layout and controls for the pages and the extension's popup. Needs theme.css. */
 * { box-sizing: border-box; }
+html { overflow-x: clip; }
 html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
 .hidden { display: none !important; }
 h1, h2, h3, p { margin: 0; }
@@ -15,10 +16,10 @@ button, .btn { font: inherit; cursor: pointer; border: 0; border-radius: var(--r
   background: var(--raised); color: var(--text); font-weight: 600; transition: background var(--fast) var(--ease), transform var(--fast) var(--ease); }
 .primary { background: var(--accent); color: var(--accent-ink); }
 .btn { display: inline-flex; align-items: center; text-decoration: none; }
-.quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); }
 @media (hover: hover) {
-  button:hover { background: var(--line); }
-  .primary:hover { background: #c22626; }
+  button:hover, .btn:hover { background: var(--line); }
+  .primary:hover { background: var(--accent-press); }
 }
 button:active, .btn:active { transform: scale(.98); }
 button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
@@ -60,8 +61,9 @@ input[type=range] { accent-color: var(--accent); }
 .nav a { display: inline-block; padding: 10px 0 8px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
 .nav a[aria-current] { color: var(--text); font-weight: 600; border-color: var(--accent); }
 @media (hover: hover) { .nav a:hover { color: var(--text); } }
-/* Start pages: what it is and one button, next to a picture of it in use. The picture comes first on a phone. */
-.hero { display: grid; gap: 28px; align-items: center; }
+/* Start pages: what it is and one button, next to a picture of it in use. The picture runs to the edge of the
+   window (--edge-gap is the space beside the text column), and on a phone it comes first, edge to edge. */
+.hero { --edge-gap: 20px; display: grid; gap: 28px; align-items: center; }
 .hero > * { min-width: 0; }
 .hero .lead { font-size: 18px; color: var(--muted); margin: 14px 0 24px; max-width: 30em; }
 .hero .go { max-width: 360px; }
@@ -69,15 +71,19 @@ input[type=range] { accent-color: var(--accent); }
 .hero .field { margin-top: 20px; }
 .hero .note { margin-top: 12px; }
 .shot { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
-.hero .shot, .hero .shotbox { order: -1; }
+.hero > .shot, .hero > .shotbox { order: -1; width: calc(100% + 2 * var(--edge-gap)); margin: 0 calc(-1 * var(--edge-gap)); }
+.hero .shot { border-width: 1px 0; border-radius: 0; }
 .shotbox { position: relative; }
 .shotbox button { position: absolute; left: 10px; bottom: 10px; width: 32px; min-height: 32px; padding: 0; font-size: 13px; background: rgba(22,22,22,.8); }
 .credit { margin-top: 40px; font-size: 13px; }
 @media (min-width: 860px) {
-  .hero { grid-template-columns: 5fr 8fr; gap: 56px; min-height: min(620px, calc(100vh - 140px)); }
-  .hero .shot, .hero .shotbox { order: 0; }
+  .hero { --edge-gap: calc(20px + max(0px, (100vw - 1160px) / 2)); grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 56px; min-height: min(620px, calc(100vh - 140px)); }
+  .hero > .shot, .hero > .shotbox { order: 0; width: calc(100% + var(--edge-gap)); margin: 0 calc(-1 * var(--edge-gap)) 0 0; }
+  .hero .shot { border-width: 1px 0 1px 1px; border-radius: var(--radius) 0 0 var(--radius); }
   h1 { font-size: 48px; }
 }
+/* A guest's first screen: what they were invited to, then their name. The same on both tools. */
+.ask-title, .overlay.asking .big { font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
 /* Host pages: the picture and its controls, with the invite and the people beside it. */
 .room { display: grid; }
 .room > * { min-width: 0; padding: 20px; }

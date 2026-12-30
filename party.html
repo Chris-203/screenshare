@@ -27,7 +27,7 @@
   .reqs { margin-top: 20px; }
   .peek img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: var(--panel); margin-bottom: 14px; }
   @media (max-height: 560px) { .peek img { display: none; } }
-  .peek b { display: block; color: var(--text); font-size: 17px; overflow-wrap: anywhere; }
+  .peek b { display: block; color: var(--text); font-size: 18px; overflow-wrap: anywhere; }
 
   /* source picker */
   .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
@@ -46,10 +46,10 @@
   .stage .empty { align-content: safe center; gap: 24px; overflow-y: auto; }
   .recent { width: 100%; max-width: 760px; text-align: left; }
   .rhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  .rhead h2 { font-size: 17px; color: var(--text); }
+  .rhead h2 { font-size: 18px; color: var(--text); }
   .rhead button { background: transparent; color: var(--muted); font-size: 14px; padding: 4px 0; min-height: 32px; }
   .rlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
-  .rlist button { display: block; background: transparent; padding: 0; text-align: left; font-weight: 400; font-size: 15px; line-height: 1.35; }
+  .rlist button { display: block; background: transparent; padding: 0; text-align: left; font-weight: 400; font-size: 14px; line-height: 1.35; }
   .rlist .pic { display: grid; place-items: center; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: var(--radius); background: var(--raised); overflow: hidden; color: var(--muted); font-size: 24px; }
   .rlist .pic img { width: 100%; height: 100%; object-fit: cover; }
   .rlist .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
@@ -85,7 +85,7 @@
     width: min(680px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 4px 8px;
     background: var(--panel); border-radius: var(--radius); transition: opacity .3s; }
   .controls.faded:not(:focus-within) { opacity: 0; pointer-events: none; }
-  .controls button { padding: 8px 10px; background: transparent; font-size: 15px; }
+  .controls button { padding: 8px 10px; background: transparent; font-size: 14px; }
   .controls input[type=range] { flex: 1; min-width: 0; }
   .controls .time { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: rgba(0,0,0,.8); }
@@ -93,7 +93,7 @@
   /* the guest's first screen: whose party, what's on, then the name */
   .overlay.asking { background: var(--bg); }
   .asking > div { width: min(420px, 100%); display: flex; flex-direction: column; text-align: left; }
-  .asking .big { order: -2; font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; margin-bottom: 16px; overflow-wrap: anywhere; }
+  .asking .big { order: -2; margin-bottom: 16px; }
   .asking .peek { order: -1; margin-bottom: 28px; }
   .asking #vSub { order: 1; font-size: 14px; margin-top: 12px; text-wrap: pretty; }
   .banner { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 4; pointer-events: none;

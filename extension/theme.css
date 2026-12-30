@@ -5,7 +5,7 @@
 :root {
   color-scheme: dark;
   --bg: #161616; --panel: #1f1f1f; --raised: #2e2e2e; --line: #3d3d3d; --edge: #7d7d7d; --text: #f4f4f4; --muted: #ababab;
-  --accent: #d92f2f; --accent-ink: #fff; --on: #35c46a; --bad: #ff8077;
+  --accent: #d92f2f; --accent-press: #c22626; --accent-ink: #fff; --on: #35c46a; --bad: #ff8077;
   --body: "Figtree", "Segoe UI", -apple-system, sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
   --radius: 8px;
