@@ -87,7 +87,7 @@ $("join").onclick = async () => {
 $("code").addEventListener("keydown", e => { if (e.key === "Enter") $("join").click(); });
 $("bind").onclick = async () => { err(); const r = await bg({ cmd: "bindTab", tabId }); if (!r.ok) err(r.error); render(); };
 $("copy").onclick = async () => { await navigator.clipboard.writeText($("codeOut").textContent); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy code", 1200); };
-// The link opens the party page on the site: with Watch Sync installed it joins and opens this title, without it shows how to install.
+// The link opens the party page on the site: with Stream Sync installed it joins and opens this title, without it shows how to install.
 $("invite").onclick = async () => {
   err();
   const r = await bg({ cmd: "invite" });

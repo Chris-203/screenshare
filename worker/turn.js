@@ -1,5 +1,5 @@
 // Cloudflare Worker: hands out short-lived Cloudflare TURN credentials to the
-// screen share, watch party and Watch Sync extension, so the TURN API token
+// screen share, watch party and Stream Sync extension, so the TURN API token
 // never ships in the site or the extension. Deploy steps: worker/README.md.
 //
 // Secrets (set with `wrangler secret put`): TURN_KEY_ID, TURN_KEY_API_TOKEN.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Static checks for the Watch Sync extension. No dependencies.
+// Static checks for the Stream Sync extension. No dependencies.
 //   node .github/scripts/check-extension.mjs
 // 1. `node --check` (syntax only) on every extension/*.js
 // 2. manifest.json: valid JSON, MV3 fields Chrome requires, valid match

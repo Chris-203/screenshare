@@ -1,4 +1,4 @@
-name: Check Watch Sync extension
+name: Check Stream Sync extension
 
 on:
   pull_request:
