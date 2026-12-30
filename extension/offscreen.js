@@ -11,7 +11,7 @@ const MAX_GUESTS = 8;      // people let in, besides the host
 const MAX_PENDING = 5;     // people waiting for Allow / Deny
 const STALE_MS = 12000;    // pings arrive every 5s, so this is two missed in a row
 // Message types that belong to this file. They are never passed on from one guest to another.
-const RESERVED = new Set(["hello", "pending", "denied", "busy", "roster", "ping", "pong", "tick", "joined", "rename", "hostname", "vc", "left"]);
+const RESERVED = new Set(["hello", "pending", "denied", "busy", "roster", "ping", "pong", "tick", "joined", "rename", "hostname", "vc", "left", "nameTaken"]);
 
 let peer = null, party = null, retryTimer = null, linkTimer = null;
 
@@ -20,6 +20,7 @@ let conn = null;
 let offset = 0, bestRtt = Infinity; // hostClock ≈ Date.now() + offset
 let pass = null;                    // given by the host once allowed, so a dropped connection gets back in without asking again
 let welcomed = false, hostName = null, others = [];
+let nameTaken = false;              // the host turned our name down; rename() tries again
 
 // ---- host side
 const guests = new Map();           // peerId -> { conn, name, ok, offset, bestRtt, lastSeen, joinTimer }; ok = allowed by the host
@@ -30,6 +31,14 @@ const status = (s, extra) => toBg(Object.assign({ type: "peerStatus", status: s 
 const hostId = () => `${PREFIX}${party.code}-host`;
 const guestId = () => `${PREFIX}${party.code}-guest${party.id ? "-" + party.id : ""}`;
 const cleanName = n => String(n == null ? "" : n).replace(/\s+/g, " ").trim().slice(0, 20) || "Guest";
+// Ads and loading are tracked by name, so two people in one party can't share one. Whoever comes second is asked for another.
+const isTaken = (name, g) => [party.name, ...[...guests.values()].filter(x => x !== g).map(x => x.name)].some(n => n.toLowerCase() === name.toLowerCase());
+// An older extension doesn't know that question and would keep reconnecting, so its second "Guest" becomes "Guest 2".
+function freeName(name, g) {
+  let out = name;
+  for (let n = 2; isTaken(out, g); n++) out = `${name.slice(0, 17)} ${n}`;
+  return out;
+}
 const newPass = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
 const listNames = a => a.length < 2 ? (a[0] || "") : a.length <= 3 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : `${a[0]}, ${a[1]} and ${a.length - 2} others`;
 const sendTo = (c, msg) => { if (c && c.open) { try { c.send(msg); } catch {} } };
@@ -183,10 +192,13 @@ function onGuest(c) {
     if (m.type === "hello") {
       if (greeted) return;
       greeted = true; clearTimeout(noHello);
-      g.name = cleanName(m.name);
       // The same person coming back (same peer ID) replaces their old connection.
       const old = guests.get(c.peer);
       if (old) { clearTimeout(old.joinTimer); guests.delete(c.peer); hangUp(old.conn); }
+      g.asks = m.asks === true;
+      const name = cleanName(m.name);
+      if (g.asks && isTaken(name, g)) { hangUp(c, { type: "nameTaken" }); if (old) { sendRoster(); hostStatus(); } return; }
+      g.name = freeName(name, g);
       const known = typeof m.pass === "string" && passes.has(m.pass);
       if (allowed().length >= MAX_GUESTS) { hangUp(c, { type: "busy" }); if (old) { sendRoster(); hostStatus(); } return; }
       guests.set(c.peer, g);
@@ -208,7 +220,9 @@ function onGuest(c) {
     if (m.type === "rename") {
       // A guest changed their name in the chat. Everyone's list and the host's tab follow.
       if (Date.now() - (g.renamedAt || 0) < 2000) return;
-      const name = cleanName(m.name);
+      const wanted = cleanName(m.name);
+      if (g.asks && isTaken(wanted, g)) return sendTo(c, { type: "nameTaken", name: wanted, keep: g.name });
+      const name = freeName(wanted, g);
       if (name === g.name) return;
       g.renamedAt = Date.now(); g.name = name; sendRoster(); hostStatus();
       return;
@@ -236,10 +250,10 @@ const guestLabel = () => listNames([hostName, ...others]);
 
 function attach(c) {
   if (conn && conn !== c) { try { conn.close(); } catch {} }
-  conn = c; welcomed = false; others = [];
+  conn = c; welcomed = false; others = []; nameTaken = false;
   let refused = false, denied = false, joinTimer = null;
   c.on("open", () => {
-    sendTo(c, { type: "hello", name: party.name, pass });
+    sendTo(c, { type: "hello", name: party.name, pass, asks: true });
     burst(me, c);
   });
   c.on("data", m => {
@@ -248,6 +262,7 @@ function attach(c) {
     if (m.type === "pong") return onPong(me, m);
     if (m.type === "busy") { refused = true; status("party-full"); return; }
     if (m.type === "denied") { denied = true; pass = null; status("denied"); return; }
+    if (m.type === "nameTaken" && !welcomed) { denied = nameTaken = true; status("name-taken"); return; }
     if (refused || denied) return;
     if (m.type === "pending") { if (!welcomed) status("asking"); return; }
     if (m.type === "hello") {
@@ -260,6 +275,12 @@ function attach(c) {
       return;
     }
     if (!welcomed) return;
+    if (m.type === "nameTaken") {
+      // Already in the party: we keep the name we had.
+      party.name = cleanName(m.keep);
+      toBg({ type: "nameTaken", name: cleanName(m.name), keep: party.name });
+      return;
+    }
     if (m.type === "hostname") {
       hostName = cleanName(m.name);
       status("connected", { partnerName: guestLabel() });
@@ -297,7 +318,10 @@ function send(msg) {
 // Your own new name, from the chat panel. The host tells every guest; a guest tells the host, which tells the rest.
 function rename(name) {
   if (!party) return;
-  party.name = cleanName(name);
+  name = cleanName(name);
+  if (party.role === "host" && [...guests.values()].some(g => g.name.toLowerCase() === name.toLowerCase())) return toBg({ type: "nameTaken", name, keep: party.name });
+  party.name = name;
+  if (nameTaken) { nameTaken = false; status("connecting"); if (peer && !peer.destroyed) dial(); else open(party); return; }
   if (party.role === "guest") { if (welcomed) sendTo(conn, { type: "rename", name: party.name }); return; }
   for (const g of guests.values()) if (g.ok) sendTo(g.conn, { type: "hostname", name: party.name });
 }
