@@ -691,7 +691,9 @@ async function adBreak(who, inAd, hostPage, guestPage, style = "youtube") {
 // the media is a real RTCPeerConnection between the two browsers.
 async function videoChat(host, guest) {
   console.log("\nVideo chat");
-  const vc = async s => { const p = await s.ctx.newPage(); watchErrors(p, "video chat"); await p.goto(`chrome-extension://${s.id}/vc.html`); return p; };
+  // Wait for vc.js to draw your own tile, not for the browser's "load" event: now and then that event never
+  // reaches the test even though the page is up and working, and the run died there after 30 s.
+  const vc = async s => { const p = await s.ctx.newPage(); watchErrors(p, "video chat"); await p.goto(`chrome-extension://${s.id}/vc.html`, { waitUntil: "commit" }); await p.waitForSelector(".tile.me"); return p; };
   // What one side sees of the other: [has a live picture, mic shown as on].
   const remote = p => p.evaluate(() => {
     const t = document.querySelector(".tile:not(.me)"); if (!t) return null;
