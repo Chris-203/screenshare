@@ -114,8 +114,8 @@
     panel.addEventListener("pointerdown", e => e.stopPropagation());
     document.addEventListener("pointerdown", () => panel.classList.add("hidden"));
     render();
-    return { get: () => q, hide: () => panel.classList.add("hidden") };
+    return { get: () => q };
   }
 
-  window.Quality = { PHONE, clean, resolve, apply, mount, preferH264 };
+  window.Quality = { clean, apply, mount, preferH264 };
 })();

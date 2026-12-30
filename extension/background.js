@@ -234,6 +234,3 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
 
 // If the synced tab is closed, keep the party but forget the tab.
 chrome.tabs.onRemoved.addListener(id => { setState(s => s.tabId === id ? { tabId: null } : null); });
-
-// Browser restarted with a party still saved (session storage is cleared on restart, so this is just a safety net).
-chrome.runtime.onStartup.addListener(async () => { const s = await getState(); if (s.party) { await ensureOffscreen(); toOffscreen({ cmd: "open", party: s.party }); } });

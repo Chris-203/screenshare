@@ -59,7 +59,6 @@
   .controls .time { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: rgba(0,0,0,.8); }
   .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
-  .overlay.passthrough { pointer-events: none; background: transparent; }
   .banner { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 4; pointer-events: none;
     background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 16px; border-radius: var(--radius); }
 
@@ -468,7 +467,6 @@
     show($("host"));
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     // A new code for every party (this tab), so an old link stops working once the tab is closed.
-    try { localStorage.removeItem("wp-code"); } catch {}
     let code = session.get("wp-code");
     if (!code) { code = newCode(); session.set("wp-code", code); }
     const link = `${location.origin}${location.pathname}?r=${code}`;
@@ -566,7 +564,7 @@
     const hooks = {
       event: type => {
         // Host's own player changed: re-anchor and tell everyone right away.
-        if (type === "play" || type === "yt1") { if (autoPaused) { autoPaused = false; } }
+        if (type === "play" || type === "yt1") autoPaused = false;
         if (type === "loadedmetadata" && S.kind === "file") ensureStream();
         sync();
       },
@@ -705,7 +703,7 @@
             greeted = true; clearTimeout(noHello);
             me.name = cleanName(m.name); me.quality = Quality.clean(m.q);
             const old = viewers.get(conn.peer);
-            if (old && old !== me) { settle(old); if (old.call) old.call.close(); old.conn.close(); }
+            if (old) { settle(old); if (old.call) old.call.close(); old.conn.close(); }
             viewers.set(conn.peer, me);
             if (typeof m.pass === "string" && passes.has(m.pass)) admit(me, m.pass);
             else {
@@ -728,8 +726,7 @@
           else if (m.type === "rename") onRename(me, m);
           else if (m.type === "quality") { if (me.limit()) { me.quality = Quality.clean(m.q); tune(me); } }
           else if (m.type === "want-stream") {
-            const v = me;
-            if (v.wantsStream) callViewer(conn.peer); else if (v.call) { v.call.close(); v.call = null; }
+            if (me.wantsStream) callViewer(conn.peer); else if (me.call) { me.call.close(); me.call = null; }
           }
         });
         const drop = () => {
@@ -922,9 +919,8 @@
     $("sSeek").addEventListener("change", () => { dragging = false; cmd("seek", +$("sSeek").value); });
     $("sPlay").onclick = () => { if (!S) return; cmd(S.paused ? "play" : "pause", expected()); renderStreamUI(); };
     $("sFs").onclick = () => {
-      const el = stage;
       if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-      else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
       else if (sv.webkitEnterFullscreen) sv.webkitEnterFullscreen();
     };
     const quality = Quality.mount($("sQuality"), 8, "wp-quality", q => { if (conn && conn.open) conn.send({ type: "quality", q }); });

@@ -17,7 +17,7 @@ let peer = null, party = null, retryTimer = null;
 
 // ---- guest side: one connection, to the host
 let conn = null;
-let offset = 0, bestRtt = Infinity; // hostClock ≈ Date.now() + offset
+const me = { offset: 0, bestRtt: Infinity }; // hostClock ≈ Date.now() + me.offset
 let pass = null;                    // given by the host once allowed, so a dropped connection gets back in without asking again
 let welcomed = false, hostName = null, others = [];
 
@@ -89,7 +89,6 @@ function open(p, attempt = 0) {
 
 // ------------------------------------------------------------ clocks
 // `o` is anything with offset and bestRtt: a guest record on the host, or `me` on a guest.
-const me = { get offset() { return offset; }, set offset(v) { offset = v; }, get bestRtt() { return bestRtt; }, set bestRtt(v) { bestRtt = v; } };
 function onPong(o, m) {
   if (typeof m.c !== "number" || typeof m.h !== "number") return;
   const t = Date.now(), rtt = t - m.c;
@@ -100,7 +99,7 @@ const ping = c => sendTo(c, { type: "ping", c: Date.now() });
 const burst = (o, c) => { o.bestRtt = Infinity; for (let i = 0; i < 6; i++) setTimeout(() => ping(c), i * 150); };
 setInterval(() => {
   if (!party) return;
-  if (party.role === "guest") { bestRtt *= 1.05; ping(conn); return; }
+  if (party.role === "guest") { me.bestRtt *= 1.05; ping(conn); return; }
   const now = Date.now();
   for (const g of [...guests.values()]) {
     // A guest that has gone quiet is treated as gone, without waiting for WebRTC to notice.
@@ -259,7 +258,7 @@ function attach(c) {
       return;
     }
     if (m.type === "vc") { if (typeof m.from === "string" && vcOk(m.d)) toVc({ from: m.from.slice(0, 100), name: cleanName(m.name), d: m.d }); return; }
-    if (typeof m.at === "number") m.at -= offset; // host's clock → ours
+    if (typeof m.at === "number") m.at -= me.offset; // host's clock → ours
     toBg({ type: "peerMsg", msg: m });
   });
   c.on("close", () => {

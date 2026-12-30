@@ -189,7 +189,6 @@
   function startHost() {
     show($("host"));
     // A new code for every sharing session (this tab), so an old link stops working once the tab is closed.
-    try { localStorage.removeItem("ss-code"); } catch {}
     let code = session.get("ss-code");
     if (!code) { code = newCode(); session.set("ss-code", code); }
     const link = `${location.origin}${location.pathname}?w=${code}`;
