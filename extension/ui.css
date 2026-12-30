@@ -1,0 +1,73 @@
+/* Shared layout and controls for the pages and the extension's popup. Needs theme.css. */
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+.hidden { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+a { color: var(--lit); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
+
+/* One lit button per group: the thing to press. The rest stay dark. */
+button, .btn { font: inherit; cursor: pointer; border: 0; border-radius: var(--radius); min-height: 44px; padding: 10px 18px;
+  background: var(--raised); color: var(--text); transition: background var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.primary { background: var(--lit); color: var(--lit-ink); font-weight: 600; }
+.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+@media (hover: hover) {
+  button:hover { background: var(--line); }
+  .primary:hover { background: #fff9e2; }
+}
+button:active, .btn:active { transform: scale(.98); }
+button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+label { display: block; }
+.field > label { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+input[type=text], input[type=url] { font: inherit; width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; background: var(--panel); color: var(--text);
+  border: 1px solid #6b8188; border-radius: var(--radius); }
+input::placeholder { color: var(--muted); opacity: 1; }
+input:focus { outline: 2px solid var(--lit); outline-offset: 0; }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--lit); }
+input[type=range] { accent-color: var(--lit); }
+.code-in { letter-spacing: .12em; text-transform: uppercase; }
+.code-in::placeholder { letter-spacing: normal; text-transform: none; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 24px; cursor: pointer; }
+.row { display: flex; gap: 8px; }
+.row > button { flex: none; }
+.note { color: var(--muted); font-size: 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The marquee: the one lit surface. It carries the page's name, or the code to join. */
+.sign { background: var(--lit); color: var(--lit-ink); border: 6px solid var(--line); border-radius: var(--radius); padding: .5rem 1rem; text-align: center; }
+.sign > * { font: 400 var(--sign, 4rem)/1 var(--display); text-transform: uppercase; letter-spacing: .02em; padding: .1em 0 .06em;
+  border: solid var(--rail); border-width: 2px 0; }
+.sign .code { letter-spacing: .1em; text-indent: .1em; user-select: all; -webkit-user-select: all; }
+
+.status { display: flex; align-items: center; gap: 10px; }
+/* Off is a hollow ring, connected is lit, sharing your screen is a red square. */
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 2px solid var(--muted); }
+.dot.on { background: var(--lit); border-color: var(--lit); }
+.dot.live { background: var(--red); border-color: var(--red); border-radius: 1px; }
+
+.req { display: flex; align-items: center; gap: 8px; background: var(--raised); border-radius: var(--radius); padding: 8px 8px 8px 14px; }
+.req + .req { margin-top: 8px; }
+.req span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.req button { flex: none; padding: 8px 14px; }
+.req button:not(.primary) { background: transparent; box-shadow: inset 0 0 0 1px #6b8188; }
+
+/* Pages */
+.wrap { max-width: 980px; margin: 0 auto; padding: 20px 20px 64px; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 28px; }
+.nav a { display: inline-block; padding: 8px 0 6px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.nav a[aria-current] { color: var(--text); border-color: var(--lit); }
+@media (hover: hover) { .nav a:hover { color: var(--text); } }
+.home .sign { --sign: clamp(4rem, 19.5vw, 12.5rem); }
+.doors { display: grid; gap: 40px; margin-top: 36px; }
+.doors .lead { font-size: 20px; line-height: 1.4; margin-bottom: 20px; max-width: 26em; }
+.doors .note { margin-top: 12px; }
+@media (min-width: 720px) { .doors { grid-template-columns: 3fr 2fr; gap: 72px; } }
+
+.spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--lit); border-radius: 50%; margin: 0 auto 16px; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  button, .btn { transition: none; }
+  .spinner { animation-duration: 3s; }
+}

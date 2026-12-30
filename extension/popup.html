@@ -1,69 +1,58 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="ui.css">
 <style>
-  :root { --bg:#0e0f12; --panel:#17191e; --line:#2a2d35; --text:#eceef2; --muted:#9095a1; --accent:#a78bfa; --ink:#140b2e; --ok:#34d399; }
-  * { box-sizing: border-box; }
-  body { margin: 0; width: 300px; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  .wrap { padding: 18px; }
-  h1 { font-size: 16px; margin: 0 0 2px; }
-  .muted { color: var(--muted); font-size: 12.5px; }
-  .hidden { display: none !important; }
-  input { font: inherit; width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; }
-  input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
-  button { font: inherit; width: 100%; cursor: pointer; border: 0; border-radius: 9px; padding: 10px; background: var(--line); color: var(--text); }
-  button.primary { background: var(--accent); color: var(--ink); font-weight: 600; }
-  button:hover { filter: brightness(1.12); }
-  .gap > * + * { margin-top: 10px; }
-  .row { display: flex; gap: 8px; } .row > * { flex: 1; } .row > button { flex: none; width: auto; padding: 10px 14px; }
-  .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; margin: 14px 0; }
-  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-  .code { font: 600 28px/1 ui-monospace, "SF Mono", Consolas, monospace; letter-spacing: .18em; text-align: center; padding: 14px 0 8px; user-select: all; }
-  .status { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--muted); font-size: 13px; margin-bottom: 14px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(52,211,153,.2); }
-  .err { color: #fca5a5; font-size: 12.5px; }
-  .code.long { font-size: 18px; letter-spacing: .06em; overflow-wrap: anywhere; }
-  .code-in { text-transform: uppercase; letter-spacing: .14em; }
-  .req { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 13px; }
-  .req span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .req button { width: auto; padding: 6px 10px; }
-  .check { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; cursor: pointer; }
-  .check input { width: auto; margin: 0; accent-color: var(--accent); }
+  body { width: 320px; font-size: 15px; }
+  .pop { padding: 14px; }
+  .sign { --sign: 3.25rem; padding: 4px 10px; border-width: 4px; margin-bottom: 14px; }
+  .sign .long { --sign: 1.9rem; letter-spacing: .04em; overflow-wrap: anywhere; }
+  .field + .field { margin-top: 12px; }
+  .field .note { margin-top: 4px; font-size: 13px; }
+  button { min-height: 40px; padding: 8px 14px; }
+  .full { width: 100%; }
+  .full + .full, .row + .full { margin-top: 8px; }
+  #start { margin: 16px 0 20px; }
+  .join { border-top: 1px solid var(--line); padding-top: 14px; }
+  .status { margin: 10px 0 14px; }
+  #requests { margin-bottom: 14px; }
+  .check { margin-bottom: 14px; font-size: 14px; }
+  .two > button { flex: 1; }
+  .err { color: var(--red); margin-top: 12px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Watch Sync</h1>
-  <p class="muted" style="margin:0 0 14px">Play, pause and skip together. Everyone uses their own account.</p>
-
+<main class="pop">
   <!-- not in a party -->
-  <div id="idle" class="gap hidden">
-    <input id="name" placeholder="Your name" maxlength="20">
-    <input id="room" placeholder="Room name (optional, keeps the same link)" maxlength="24" autocomplete="off" spellcheck="false">
-    <button id="start" class="primary">Start a party on this tab</button>
-    <div class="divider">or join</div>
-    <div class="row"><input id="code" class="code-in" placeholder="Code or room" maxlength="24" autocomplete="off"><button id="join" class="primary">Join</button></div>
+  <div id="idle" class="hidden">
+    <div class="sign"><h1>Watch Sync</h1></div>
+    <div class="field"><label for="name">Your name</label><input id="name" type="text" maxlength="20" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="room">Room name (optional)</label><input id="room" type="text" maxlength="24" autocomplete="off" spellcheck="false"><p class="note">Keeps the same link every time.</p></div>
+    <button id="start" class="primary full">Start a party on this tab</button>
+    <div class="field join"><label for="code">Or join with a code or room name</label>
+      <div class="row"><input id="code" type="text" class="code-in" maxlength="24" autocomplete="off" spellcheck="false"><button id="join">Join</button></div></div>
   </div>
 
   <!-- in a party -->
   <div id="inParty" class="hidden">
-    <div class="muted" style="text-align:center" id="codeHint">Send the invite link or this code to everyone joining</div>
-    <div class="code" id="codeOut"></div>
-    <div class="status"><span class="dot" id="dot"></span><span id="stat"></span></div>
+    <h1 class="sr">Watch Sync</h1>
+    <div class="sign"><div class="code" id="codeOut"></div></div>
+    <p class="note" id="codeHint">Send the invite link or this code to everyone joining</p>
+    <div class="status" role="status"><span class="dot" id="dot"></span><span id="stat"></span></div>
     <div id="requests" class="hidden"></div>
     <label id="ctrlRow" class="check hidden"><input type="checkbox" id="hostOnly"> Only I can play, pause and skip</label>
-    <div class="gap">
-      <button id="bind" class="hidden">Sync this tab instead</button>
-      <button id="invite" class="primary">Copy invite link</button>
+    <button id="bind" class="full hidden">Sync this tab instead</button>
+    <button id="invite" class="primary full">Copy invite link</button>
+    <div class="row two" style="margin-top:8px">
       <button id="copy">Copy code</button>
-      <button id="leave">Leave party</button>
+      <button id="leave" class="quiet">Leave party</button>
     </div>
   </div>
 
-  <p class="err hidden" id="err"></p>
-</div>
+  <p class="err hidden" id="err" role="alert"></p>
+</main>
 <script src="popup.js"></script>
 </body>
 </html>

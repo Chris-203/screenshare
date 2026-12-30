@@ -214,7 +214,7 @@ async function handle(m, sender) {
       await toTab({ type: "status", status: ns.status, partnerName: ns.partnerName, requests: ns.requests || [], joined: m.joined });
       // "?" means someone is waiting for the host to press Allow or Deny.
       chrome.action.setBadgeText({ text: asking ? "?" : ns.status === "connected" ? "ON" : ns.party ? "…" : "" });
-      chrome.action.setBadgeBackgroundColor({ color: asking ? "#a78bfa" : ns.status === "connected" ? "#10b981" : "#6b7280" });
+      chrome.action.setBadgeBackgroundColor({ color: asking ? "#ff8a73" : ns.status === "connected" ? "#fbf0c4" : "#a3b5b8" });
       return;
     }
     case "peerMsg":

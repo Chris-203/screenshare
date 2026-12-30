@@ -41,7 +41,7 @@ function makeTile(name, mine) {
   const av = document.createElement("div"); av.className = "av";
   const letter = document.createElement("span"); av.append(letter);
   const label = document.createElement("div"); label.className = "name";
-  const text = document.createElement("span"); const muted = document.createElement("i"); muted.textContent = "🔇"; muted.title = "Mic off";
+  const text = document.createElement("span"); const muted = document.createElement("i"); muted.className = "i i-micoff"; muted.title = "Mic off";
   label.append(text, muted);
   // Only used as separate bubbles: a corner to resize this bubble by.
   const rz = document.createElement("div"); rz.className = "rz"; rz.title = "Drag to resize";
@@ -107,7 +107,7 @@ function hear(p) {
     if (e && e.name === "AbortError") return;      // a newer play() took over
     if (blockedAudio) return;
     blockedAudio = true;
-    note("🔈 Click here to hear everyone.");
+    note("Click here to hear everyone.");
   });
 }
 const unblock = () => {
@@ -509,7 +509,7 @@ const left = () => { if (dragging) return; hover(null); inFrame(false); cold(); 
 document.documentElement.addEventListener("pointerleave", left);
 document.addEventListener("pointerout", e => { if (!e.relatedTarget) left(); });   // leaving the frame altogether
 
-// Your own bubble's – ⧉ × (as bubbles there is no box to put them on); content.js does the rest.
+// Your own bubble's hide, layout and close buttons (as bubbles there is no box to put them on); content.js does the rest.
 for (const [id, c] of [["bmin", "min"], ["blay", "layout"], ["bx", "close"]]) $(id).onclick = () => toParent({ wsvc: "cmd", c });
 
 // From content.js: which layout, and "leave" before it removes the frame, so everyone drops our tile right away.
