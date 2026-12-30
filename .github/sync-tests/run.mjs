@@ -4,7 +4,7 @@
 // further apart than the limits below.
 //
 //   cd .github/sync-tests && npm ci && npx playwright install chromium
-//   node run.mjs                 both suites
+//   node run.mjs                 all three suites
 //   node run.mjs party           only the watch party page (party.html)
 //   node run.mjs extension       only the Stream Sync extension
 //   node run.mjs screen          only the screen share page's sound (index.html)
@@ -33,8 +33,8 @@ const num = (name, def) => (process.env[name] ? Number(process.env[name]) : def)
 // ---------------------------------------------------------------- limits (milliseconds)
 // While playing, the worst sample in each measuring window must stay under these.
 // party.html nudges playback speed until it is within 25 ms and seeks past 400 ms.
-// The extension only corrects with seeks (over 600 ms on play, over 1200 ms on a heartbeat),
-// so its limit is looser. Paused limits match each tool's own snap distance.
+// The extension lets a gap under 150 ms be, closes one under 2 s by speed on a 4 s heartbeat, and
+// seeks past that, so its limit is looser. Paused limits match each tool's own snap distance.
 const LIMITS = {
   party: { playing: num("SYNC_PARTY_PLAYING_MS", 150), paused: num("SYNC_PARTY_PAUSED_MS", 300) },
   extension: { playing: num("SYNC_EXT_PLAYING_MS", 500), paused: num("SYNC_EXT_PAUSED_MS", 650) },
