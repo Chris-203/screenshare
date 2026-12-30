@@ -248,6 +248,14 @@ async function partySuite(hub, web) {
     await host.press("#urlInput", "Enter");
     await hasVideo(host);
 
+    // The guest's first screen: what's on, before asking and without the host being asked anything.
+    const peek = () => viewer.evaluate(() => document.getElementById("peek").classList.contains("hidden") ? "" : `${document.getElementById("peekNote").textContent}|${document.getElementById("peekTitle").textContent}`);
+    await viewer.goto(`${base}/party.html?r=ZZZZZZ`);
+    check("party", "Guest sees that a party isn't open yet", /hasn't opened the party yet/.test(await until("the closed party note", peek)));
+    await viewer.goto(`${base}/party.html?r=${code}`);
+    check("party", "Guest sees what's picked before asking to join", await until("the title", peek) === "Up next|sample.webm");
+    check("party", "Looking doesn't ask the host for anything", await host.evaluate(() => !document.querySelector("#requests .req")));
+
     const join = async () => {
       await viewer.goto(`${base}/party.html?r=${code}`);
       await viewer.fill("#nameInput", "Tester");
@@ -884,6 +892,7 @@ async function screenSuite(web) {
     const viewer = await viewerPage(browsers[1], "viewer");
     const join = async (page, name) => {
       await page.goto(`${base}/index.html?w=${code}`);
+      ok(`${name} sees that the screen is live before asking`, await until("the live note", () => page.$eval("#peek", p => p.classList.contains("hidden") ? "" : p.textContent)) === "Live now");
       await page.fill("#nameInput", name);
       await page.click("#nameForm button");   // the one click the viewer makes before the picture arrives
       await until("the host's Allow button", () => host.$("#requests .req button.primary"));
