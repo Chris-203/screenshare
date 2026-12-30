@@ -187,9 +187,9 @@ async function handle(m, sender) {
       return active ? { active, role: s.party.role, name: s.party.name, partnerName: s.partnerName, status: s.status, requests: s.requests || [], hostOnly: !!s.hostOnly } : { active: false };
     }
     case "rename": {
-      // From the chat panel. Saved with the party too, so a reopened offscreen document uses the new name.
+      // From the chat panel, or the popup when the name was taken. Saved with the party too, so a reopened offscreen document uses the new name.
       const name = String(m.name || "").replace(/\s+/g, " ").trim().slice(0, 20);
-      if (!name || !s.party || !sender.tab || sender.tab.id !== s.tabId) return;
+      if (!name || !s.party || (sender.tab && sender.tab.id !== s.tabId)) return;
       await setState(cur => cur.party ? { party: { ...cur.party, name } } : null);
       await ensureOffscreen();
       await toOffscreen({ cmd: "rename", name });
@@ -217,6 +217,11 @@ async function handle(m, sender) {
       chrome.action.setBadgeBackgroundColor({ color: asking ? "#d92f2f" : ns.status === "connected" ? "#35c46a" : "#ababab" });
       return;
     }
+    case "nameTaken":
+      // A new name someone else already has. The party goes on with the old one, and the tab asks for another.
+      await setState(cur => cur.party ? { party: { ...cur.party, name: m.keep } } : null);
+      await toTab({ type: "nameTaken", name: m.name, keep: m.keep });
+      return;
     case "peerMsg":
       await toTab({ type: "peer", msg: m.msg });
       return;

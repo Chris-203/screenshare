@@ -338,7 +338,13 @@ async function extensionSuite(hub, web) {
     // The host starts with a saved room name, so the code (and the invite link) is the room's.
     const started = await until("the host to start a party", async () => { const r = await host.bg({ cmd: "start", name: "Host", room: "movie night" }); return r && r.ok && r; });
     check("extension", "Saved room name becomes the party code", started.party.code === "MOVIE-NIGHT", started.party.code);
-    await until("the guest to join", async () => { const r = await guest.bg({ cmd: "join", code: started.party.code, name: "Guest" }); return r && r.ok; });
+    await until("the guest to join", async () => { const r = await guest.bg({ cmd: "join", code: started.party.code, name: "host" }); return r && r.ok; });
+    // The host's name is taken: the guest is asked for another on the page, and only then does the host get the request.
+    const joinUi = await shadow(guest.page);
+    const asked = await until("the guest to be asked for another name", () => joinUi(() => !document.getElementById("taken").hidden && document.getElementById("tlbl").textContent), 15000).catch(() => "");
+    const early = ((await host.bg({ cmd: "status" })).requests || []).length;
+    check("extension", "Joining with a taken name asks for another", !!asked && !early, asked || "nothing shown");
+    await joinUi(() => { document.getElementById("tname").value = "Guest"; document.getElementById("taken").requestSubmit(); });
     // The host has to let the guest in. The real Allow buttons are in the popup and in the tab's
     // closed shadow root, and the service worker only takes that answer from those two places,
     // so the worker hands the answer to the offscreen document here the way it does for them.
@@ -392,6 +398,14 @@ async function extensionSuite(hub, web) {
     // Chat: the same checks through the extension's on-page panel, plus a rename reaching the host's party list.
     await chatChecks("extension", await shadow(host.page), await shadow(guest.page), { host: "Host", viewer: "Guest" },
       async () => (await host.once({ cmd: "status" })).partnerName);
+
+    // Changing to a name someone else has: refused, and the old name stays.
+    await sleep(1000);   // the host takes one rename every 2 s
+    const nameUi = await shadow(guest.page), nameWas = (await host.once({ cmd: "status" })).partnerName;
+    await nameUi(() => { const n = document.getElementById("pname"); n.value = "Host"; n.dispatchEvent(new Event("change", { bubbles: true })); });
+    const told = await until("the guest to be told", () => nameUi(() => { const t = document.getElementById("ttxt").textContent; return /already taken/.test(t) && t; }), 8000).catch(() => "");
+    const nameNow = (await host.once({ cmd: "status" })).partnerName, kept = (await guest.once({ cmd: "status" })).party.name;
+    check("extension", "Changing to a taken name is refused", !!told && nameNow === nameWas && kept === nameWas, `${told || "nothing shown"} Host lists ${nameNow}, guest has ${kept}`);
 
     await videoChat(host, guest);
     await bubbleControls(host);
