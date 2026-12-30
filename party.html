@@ -11,11 +11,14 @@
 <script src="extension/peerjs.min.js"></script>
 <script src="extension/ice.js"></script>
 <script src="quality.js"></script>
+<script src="peek.js"></script>
 <link rel="stylesheet" href="extension/theme.css">
 <link rel="stylesheet" href="extension/ui.css">
 <style>
   .reqs { margin-top: 20px; }
-  #nameForm { margin-top: 20px; width: min(360px, 80vw); text-align: left; }
+  .peek img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: var(--panel); margin-bottom: 14px; }
+  @media (max-height: 560px) { .peek img { display: none; } }
+  .peek b { display: block; color: var(--text); font-size: 17px; overflow-wrap: anywhere; }
 
   /* source picker */
   .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
@@ -59,6 +62,12 @@
   .controls .time { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: rgba(0,0,0,.8); }
   .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
+  /* the guest's first screen: whose party, what's on, then the name */
+  .overlay.asking { background: var(--bg); }
+  .asking > div { width: min(420px, 100%); display: flex; flex-direction: column; text-align: left; }
+  .asking .big { order: -2; font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; margin-bottom: 16px; overflow-wrap: anywhere; }
+  .asking .peek { order: -1; margin-bottom: 28px; }
+  .asking #vSub { order: 1; font-size: 14px; margin-top: 12px; text-wrap: pretty; }
   .overlay.passthrough { pointer-events: none; background: transparent; }
   .banner { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 4; pointer-events: none;
     background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 16px; border-radius: var(--radius); }
@@ -188,6 +197,7 @@
     <div id="vOverlay" class="overlay">
       <div>
         <div class="spinner" id="vSpin"></div>
+        <div id="peek" class="peek hidden" role="status"><img id="peekPic" class="hidden" alt=""><span id="peekNote"></span><b id="peekTitle"></b></div>
         <div class="big" id="vTitle">Watch Party</div>
         <div id="vSub"></div>
         <form id="nameForm" class="field hidden">
@@ -425,6 +435,7 @@
     let state = -1;
     const A = {
       kind: "yt", lastOwnSeek: 0, lastOwnPlay: 0, player: null,
+      title: () => { try { return A.player.getVideoData().title || ""; } catch { return ""; } },
       time: () => (A.player && A.player.getCurrentTime) ? A.player.getCurrentTime() : 0,
       dur: () => (A.player && A.player.getDuration) ? A.player.getDuration() : 0,
       paused: () => state !== 1 && state !== 3,
@@ -565,6 +576,7 @@
     }
     const hooks = {
       event: type => {
+        if (A && A.title) S.title = A.title() || S.title;
         // Host's own player changed: re-anchor and tell everyone right away.
         if (type === "play" || type === "yt1") { if (autoPaused) { autoPaused = false; } }
         if (type === "loadedmetadata" && S.kind === "file") ensureStream();
@@ -698,8 +710,14 @@
         let greeted = false;
         // The viewer has to introduce itself first; a connection that never does is closed.
         const noHello = setTimeout(() => { if (!greeted) conn.close(); }, 15000);
+        let peeked = false;
         conn.on("data", m => {
           if (!m || typeof m !== "object") return;
+          // Someone with the link who hasn't asked yet: say who's hosting and what's on, nothing else.
+          if (m.type === "peek") {
+            if (!peeked) { peeked = true; conn.send({ type: "peek", name: chat.me.name, title: S.kind ? S.title : "", yt: S.kind === "yt" ? S.src : "", playing: !!A && !S.paused }); }
+            return;
+          }
           if (m.type === "hello") {
             if (greeted) return;
             greeted = true; clearTimeout(noHello);
@@ -762,7 +780,8 @@
   // ==================================================================
   function startViewer(code) {
     document.body.classList.add("viewing");
-    show($("viewer"));
+    show($("viewer")); show($("vbar"), false);
+    let hostName = HOST_NAME;
     const stage = $("viewStage");
 
     // Reused media elements (iOS only lets elements play with sound once "blessed" by a tap).
@@ -786,7 +805,7 @@
     const overlay = (title, sub = "", { spin = true, join = false } = {}) => {
       show($("vOverlay"), !!title);
       $("vTitle").textContent = title || ""; $("vSub").textContent = sub;
-      show($("vSpin"), spin); show($("joinBtn"), join); show($("nameForm"), false);
+      $("vOverlay").classList.remove("asking"); show($("peek"), false); show($("vSpin"), spin); show($("joinBtn"), join); show($("nameForm"), false);
     };
     const status = (txt, on) => { $("vStatus").textContent = txt; $("vDot").className = "dot " + (on ? "on" : ""); };
     const say = msg => { if (conn && conn.open) conn.send(msg); };
@@ -819,7 +838,7 @@
     function cmd(action, t) {
       if (!conn || !conn.open) return;
       // Host only: nothing is sent, and the sync loop puts the player back where the host is.
-      if (S && S.hostOnly) { if (hostOnlyNote()) toast(`Only ${HOST_NAME} can play, pause and skip`); lastTick = null; return; }
+      if (S && S.hostOnly) { if (hostOnlyNote()) toast(`Only ${hostName} can play, pause and skip`); lastTick = null; return; }
       conn.send({ type: "cmd", action, t });
       if (S) {
         if (action === "play") S.paused = false;
@@ -843,7 +862,7 @@
       show($("haveFileWrap"), S.kind === "file" && myFileKey !== fileKey(S));
       mode = null;
 
-      if (!S.kind) { overlay("Connected", `Waiting for ${HOST_NAME} to pick something…`); return; }
+      if (!S.kind) { overlay("Connected", `Waiting for ${hostName} to pick something…`); return; }
       overlay(null);
       if (S.kind === "yt") {
         mode = "sync";
@@ -857,7 +876,7 @@
       } else if (S.kind === "file") {
         mode = "stream";
         show(sv); show($("sControls"));
-        if (!sv.srcObject) overlay("Starting video…", `The picture appears once ${HOST_NAME} presses play.`);
+        if (!sv.srcObject) overlay("Starting video…", `The picture appears once ${hostName} presses play.`);
         if (conn && conn.open) conn.send({ type: "want-stream", on: true });
       }
       reconcile();
@@ -987,8 +1006,8 @@
         peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
         peer.on("error", err => {
           if (err.type === "peer-unavailable") {
-            status(`${HOST_NAME} isn't hosting right now`, false);
-            if (!S) overlay("Not started yet", `This will connect as soon as ${HOST_NAME} opens the party.`);
+            status(`${hostName} isn't hosting right now`, false);
+            if (!S) overlay("Not started yet", `This will connect as soon as ${hostName} opens the party.`);
             redial();
           } else if (err.type === "network" || err.type === "server-error") {
             status("Connection lost, retrying…", false);
@@ -1011,26 +1030,26 @@
       });
       conn.on("data", m => {
         if (!m || typeof m !== "object") return;
-        if (m.type === "pending") { status(`Asking ${HOST_NAME}…`, false); overlay(`Asking ${HOST_NAME}…`, `You're in as soon as ${HOST_NAME} lets you in.`); }
+        if (m.type === "pending") { status(`Asking ${hostName}…`, false); overlay(`Asking ${hostName}…`, `You're in as soon as ${hostName} lets you in.`); }
         else if (m.type === "welcome") {
           pass = m.pass; chat.enable(true);
-          status(`Watching with ${HOST_NAME}`, true);
+          status(`Watching with ${hostName}`, true);
           bestRtt = Infinity; for (let i = 0; i < 6; i++) setTimeout(ping, i * 150);
-          if (!joined) overlay(`${HOST_NAME}'s watch party`, "", { spin: false, join: true });
+          if (!joined) overlay(`${hostName}'s watch party`, "", { spin: false, join: true });
           else if (S && S.kind && !(mode === "stream" && !sv.srcObject)) overlay(null);
         }
         else if (m.type === "denied") {
           denied = true; clearTimeout(retryTimer);
           c.removeAllListeners("close"); c.close(); // no automatic retry after a no
           status("Not let in", false);
-          overlay(`${HOST_NAME} didn't let you in`, "Reload this page to ask again.", { spin: false });
+          overlay(`${hostName} didn't let you in`, "Reload this page to ask again.", { spin: false });
         }
         else if (m.type === "pong") onPong(m);
         else if (m.type === "state") onState(m.s);
         else if (m.type === "chat") { const text = cleanText(m.text); if (text && chatIn()) chat.add(cleanName(m.name), text, false, cleanAv(m.av)); }
         else if (m.type === "typing") { if (chatIn()) chat.typing(cleanName(m.name)); }
         else if (m.type === "react") { if (REACTIONS.includes(m.emoji) && chatIn()) chat.float(m.emoji); }
-        else if (m.type === "ended") { status(`${HOST_NAME} closed the party`, false); }
+        else if (m.type === "ended") { status(`${hostName} closed the party`, false); }
       });
       conn.on("close", () => {
         if (conn !== c) return; // stale connection (already replaced): ignore, as offscreen.js does
@@ -1040,11 +1059,22 @@
     }
     // Ask for a name first; the host sees it next to Allow / Deny.
     // Submitting is also the tap that unlocks sound on iPhone/iPad.
-    overlay(`${HOST_NAME}'s watch party`, `${HOST_NAME} sees your name and decides whether to let you in.`, { spin: false });
-    show($("nameForm"));
+    overlay(`${hostName}'s watch party`, `${hostName} sees your name and decides whether to let you in.`, { spin: false });
+    show($("nameForm")); $("vOverlay").classList.add("asking");
     $("nameInput").value = store.get("wp-name") || "";
+    const stopPeek = Peek.watch(PREFIX + code, info => {
+      const title = info ? cleanText(info.title).slice(0, 120) : "", yt = info && /^[A-Za-z0-9_-]{11}$/.test(info.yt) ? info.yt : "";
+      if (info) { hostName = cleanName(info.name); $("vTitle").textContent = `${hostName}'s watch party`; $("vSub").textContent = `${hostName} sees your name and decides whether to let you in.`; }
+      $("peekNote").textContent = !info ? `${hostName} hasn't opened the party yet. Ask anyway and you'll connect when it starts.`
+        : !title ? `${hostName} hasn't picked anything to watch yet.` : info.playing === true ? "Playing now" : "Up next";
+      $("peekTitle").textContent = title;
+      const src = yt && `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`, pic = $("peekPic");
+      if (src && pic.getAttribute("src") !== src) { pic.onerror = () => show(pic, false); pic.src = src; }
+      if (pic.dataset.for !== src) { pic.dataset.for = src; show(pic, !!src); }
+      show($("peek"));
+    });
     $("nameForm").onsubmit = e => {
-      e.preventDefault();
+      e.preventDefault(); stopPeek(); show($("vbar"));
       myName = cleanName($("nameInput").value);
       store.set("wp-name", myName); chat.setName(myName);
       joined = true;

@@ -11,6 +11,7 @@
 <script src="extension/peerjs.min.js"></script>
 <script src="extension/ice.js"></script>
 <script src="quality.js"></script>
+<script src="peek.js"></script>
 <link rel="stylesheet" href="extension/theme.css">
 <link rel="stylesheet" href="extension/ui.css">
 <style>
@@ -30,6 +31,7 @@
   .gate { max-width: 460px; }
   .gate h1 { margin: 12vh 0 12px; }
   .gate form { margin-top: 24px; }
+  .gate .note { margin-top: 12px; text-wrap: pretty; }
   #viewer { position: fixed; inset: 0; background: #000; }
   #remote { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
   #viewer.actual { overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -113,14 +115,15 @@
 
 <!-- ============ VIEWER: NAME ============ -->
 <main id="nameGate" class="wrap gate hidden">
-  <h1>Watch the screen share</h1>
-  <p>Chris sees this name and decides whether to let you in.</p>
+  <h1>Watch Chris's screen</h1>
+  <div id="peek" class="status hidden" role="status"><span id="peekDot" class="dot"></span><span id="peekText"></span></div>
   <form id="nameForm" class="field">
     <label for="nameInput">Your name</label>
     <div class="row">
       <input id="nameInput" type="text" maxlength="24" autocomplete="nickname" spellcheck="false" required>
       <button class="primary">Ask to watch</button>
     </div>
+    <p class="note">Chris sees this name and decides whether to let you in.</p>
   </form>
 </main>
 
@@ -273,7 +276,10 @@
         let greeted = false;
         // The viewer has to introduce itself first; a connection that never does is closed.
         const noHello = setTimeout(() => { if (!greeted) conn.close(); }, 15000);
+        let peeked = false;
         conn.on("data", msg => {
+          // Someone with the link who hasn't asked yet: say only whether a screen is being shared.
+          if (msg && msg.type === "peek") { if (!peeked) { peeked = true; conn.send({ type: "peek", live: !!stream }); } return; }
           if (greeted && msg && msg.type === "quality") { v.quality = Quality.clean(msg.q); tuneSender(v); return; }
           if (greeted || !msg || msg.type !== "hello") return;
           greeted = true; clearTimeout(noHello);
@@ -493,10 +499,16 @@
     // Ask for a name first; the host sees it next to Allow / Deny.
     show($("nameGate"));
     $("nameInput").value = store.get("ss-name") || "";
+    const stopPeek = Peek.watch(PREFIX + code, info => {
+      $("peekDot").className = "dot " + (info && info.live === true ? "live" : "");
+      $("peekText").textContent = !info ? "Not sharing right now. Ask anyway and you'll connect when it starts."
+        : info.live === true ? "Live now" : "Chris is here but hasn't picked a screen yet.";
+      show($("peek"));
+    });
     $("nameForm").onsubmit = e => {
       e.preventDefault();
       myName = cleanName($("nameInput").value);
-      store.set("ss-name", myName);
+      store.set("ss-name", myName); stopPeek();
       show($("nameGate"), false); show($("viewer"));
       connect();
     };
