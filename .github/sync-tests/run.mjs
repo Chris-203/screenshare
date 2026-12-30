@@ -105,7 +105,7 @@ function startHub() {
 }
 
 // ---------------------------------------------------------------- static server for the repo, with Range (seeking needs it)
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".webm": "video/webm", ".zip": "application/zip" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".zip": "application/zip" };
 const fakePeerSource = hubPort => `self.__SYNC_TEST_HUB = "ws://127.0.0.1:${hubPort}";\n` + readFileSync(join(here, "fake-peer.js"), "utf8");
 function startServer(hubPort) {
   const server = createServer((req, res) => {

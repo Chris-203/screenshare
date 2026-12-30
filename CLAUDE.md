@@ -16,7 +16,8 @@ Everything is static: no build step, no bundler, and no package.json outside the
 | `extension/theme.css` | Fonts, colors and icons, used by every page and every extension page. |
 | `extension/ui.css` | Shared buttons, inputs and page layouts (start page, host page). Used by the three pages, `popup.html` and `allow.html`. |
 | `extension/fonts/` | Figtree (SIL Open Font License), served from here, not from a font service. |
-| `img/` | Screenshots of the tools in use, for the start pages and the install steps. Retake them when the look changes. |
+| `img/` | Screenshots of the tools in use, for the start pages and the install steps. The start pages also have a short clip each (`.mp4`), with the still as its poster. The films in them are Sintel and Tears of Steel (Blender Foundation, CC BY 3.0), credited at the bottom of each page: keep the credit. Retake them when the look changes. |
+| `shot.js` | Swaps a start page's still for its clip, with a pause button. Leaves the still for people who asked for reduced motion. |
 | `quality.js` | Viewer quality picker (size and bitrate, Auto by default) for the screen share and the watch party's file stream. The viewer sends its pick; the host applies it to that viewer's sender only. |
 | `extension/vc.html`, `vc.js` | Video chat: camera and mic bubbles, shown by `content.js` in a frame on the party's tab. |
 | `extension/allow.html`, `allow.js` | Asks Chrome for the camera and mic from the extension's own page, when the frame on a streaming site can't. |

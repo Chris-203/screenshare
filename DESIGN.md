@@ -15,7 +15,7 @@ The source of truth for how the pages and the extension look. Tokens live in `ex
 - Reference: Teleparty and the apps around it (Kosmi, Rave, Watch2Gether, Scener). Taken from them: a charcoal page, one red button, a picture of the app in use at the top, the services named early, and install steps with a screenshot each. Not taken: gradients, purple, glow, their logo or their font.
 - The video is the brightest and most colorful thing on screen. The interface is neutral gray.
 - Red is for the one button to press next, the current tab, an unread count and "your screen is live".
-- Show, don't describe: pictures are real screenshots of these tools, never drawings of them.
+- Show, don't describe: pictures are real screenshots of these tools, never drawings of them. Start pages play a silent 12 to 15 second clip; it pauses off screen, has a pause button, and stays a still with reduced motion. Only footage we may use, with its credit on the page.
 - Refused: decoration that isn't the product, blurred glass, glow, emoji as icons.
 
 ## Typography

@@ -69,10 +69,13 @@ input[type=range] { accent-color: var(--accent); }
 .hero .field { margin-top: 20px; }
 .hero .note { margin-top: 12px; }
 .shot { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
-.hero .shot { order: -1; }
+.hero .shot, .hero .shotbox { order: -1; }
+.shotbox { position: relative; }
+.shotbox button { position: absolute; left: 10px; bottom: 10px; width: 32px; min-height: 32px; padding: 0; font-size: 13px; background: rgba(22,22,22,.8); }
+.credit { margin-top: 40px; font-size: 13px; }
 @media (min-width: 860px) {
   .hero { grid-template-columns: 5fr 8fr; gap: 56px; min-height: min(620px, calc(100vh - 140px)); }
-  .hero .shot { order: 0; }
+  .hero .shot, .hero .shotbox { order: 0; }
   h1 { font-size: 48px; }
 }
 /* Host pages: the picture and its controls, with the invite and the people beside it. */
