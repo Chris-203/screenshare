@@ -65,7 +65,9 @@ function startHub() {
   const later = (ws, msg) => {
     const at = Math.max(ws.nextAt || 0, Date.now() + NET.delay + Math.random() * NET.jitter);
     ws.nextAt = at;
-    setTimeout(() => tx(ws, msg), at - Date.now());
+    // Two timers due in the same millisecond can fire the wrong way round, so each one sends the oldest message waiting.
+    (ws.waiting ||= []).push(msg);
+    setTimeout(() => tx(ws, ws.waiting.shift()), at - Date.now());
   };
   const SYNC_TYPES = new Set(["state", "cmd", "tick", "play", "pause", "seek"]);
   wss.on("connection", ws => {
