@@ -8,6 +8,15 @@
 <meta name="theme-color" content="#161616">
 <title>Watch Party</title>
 <link rel="icon" href="extension/icon48.png">
+<link rel="apple-touch-icon" href="img/app-icon.png">
+<meta name="apple-mobile-web-app-title" content="Watch Party">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Join the watch party">
+<meta property="og:description" content="Watch in sync, with chat. Open the link and type your name to join.">
+<meta property="og:image" content="https://chris-203.github.io/screenshare/img/card-party.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <script src="extension/peerjs.min.js"></script>
 <script src="extension/ice.js"></script>
 <script src="quality.js"></script>
@@ -157,7 +166,7 @@
     <div data-pane="file" class="hidden">
       <div class="filepick">
         <label><input id="fileInput" type="file" accept="video/*,.mkv,.mov,.m4v" class="hidden"><button type="button" class="primary" onclick="document.getElementById('fileInput').click()">Choose video file</button></label>
-        <span class="note" id="fileNote">Streams live to her. If she has the same file, she can play her copy instead for perfect quality.</span>
+        <span class="note" id="fileNote">Streams live to everyone. Anyone who has the same file can play their own copy for perfect quality.</span>
       </div>
     </div>
   </div>
@@ -538,13 +547,13 @@
     }
 
     const setStatus = () => {
-      const n = [...viewers.values()].filter(v => v.ok && v.conn.open).length;
+      const here = [...viewers.values()].filter(v => v.ok && v.conn.open), n = here.length;
       const asking = [...viewers.values()].filter(v => !v.ok).length;
       document.title = (asking ? `(${asking} asking) ` : "") + "Watch Party";
-      $("hostStatus").textContent = n === 0 ? "Waiting for her to join" : n === 1 ? "1 person in the party" : `${n} people in the party`;
+      $("hostStatus").textContent = n === 0 ? "No one has joined yet" : n === 1 ? `${here[0].name} is in the party` : `${n} people in the party`;
       $("hostDot").className = "dot " + (n ? "on" : "");
       const slow = [...stalled].map(id => viewers.get(id)).filter(v => v && v.name).map(v => v.name);
-      $("syncInfo").textContent = stalled.size ? `Waiting for ${slow.length ? slow.join(", ") : "her video"} to buffer…` : "";
+      $("syncInfo").textContent = stalled.size ? `Waiting for ${slow.length ? slow.join(", ") : "a guest's video"} to buffer…` : "";
     };
 
     // ---- tabs
@@ -635,7 +644,7 @@
     const callStreamViewers = () => viewers.forEach((_, id) => callViewer(id));
 
     // ---- commands from viewers
-    function onCmd(c) {
+    function onCmd(me, c) {
       if (!A) return;
       // Host only: the viewer's player is put straight back to the host's spot by the state it gets now.
       if (S.hostOnly) return sync();
@@ -648,7 +657,7 @@
       if (typeof c.t === "number") S.t = c.t;
       S.at = Date.now();
       pushState();
-      toast(c.action === "play" ? "She pressed play" : c.action === "pause" ? "She paused" : `She skipped to ${fmt(c.t)}`);
+      toast(`${me.name} ${c.action === "play" ? "pressed play" : c.action === "pause" ? "paused" : `skipped to ${fmt(c.t)}`}`);
     }
     function onStall(id, isStalled) {
       if (isStalled) stalled.add(id); else stalled.delete(id);
@@ -719,7 +728,7 @@
           if (m.type === "want-stream") me.wantsStream = !!m.on; // remembered while asking, acted on once allowed
           if (!me.ok) return;
           if (m.type === "ping") conn.send({ type: "pong", c: m.c, h: Date.now() });
-          else if (m.type === "cmd") onCmd(m);
+          else if (m.type === "cmd") onCmd(me, m);
           else if (m.type === "stall") onStall(conn.peer, true);
           else if (m.type === "ready") onStall(conn.peer, false);
           else if (m.type === "chat") onChat(me, m);
@@ -766,7 +775,7 @@
     const stage = $("viewStage");
 
     // Reused media elements (iOS only lets elements play with sound once "blessed" by a tap).
-    const pv = document.createElement("video");    // synced local playback (url / her own file)
+    const pv = document.createElement("video");    // synced local playback (url / the viewer's own file)
     pv.playsInline = true; pv.controls = true; pv.preload = "auto"; show(pv, false);
     const sv = document.createElement("video");    // live stream from host
     sv.playsInline = true; sv.autoplay = true; show(sv, false);
@@ -869,7 +878,7 @@
         if (!A || !S || mode !== "sync") return;
         const t = A.time();
         // Only report changes that differ from shared state, so our own corrections never echo back.
-        // (YouTube can auto-start after a programmatic seek; don't mistake that for her pressing play.)
+        // (YouTube can auto-start after a programmatic seek; don't mistake that for the viewer pressing play.)
         if ((type === "play" || (type === "yt1" && now() - A.lastOwnSeek > 1500)) && S.paused) cmd("play", t);
         if ((type === "pause" || type === "yt2") && !S.paused && !(A.el && A.el.ended) && now() - A.lastOwnPlay > 1500) cmd("pause", t);
         if (type === "seeked" && now() - A.lastOwnSeek > 800) cmd("seek", t);
@@ -941,7 +950,7 @@
       const f = e.target.files[0]; e.target.value = ""; if (!f || !S) return;
       if (myFileUrl) URL.revokeObjectURL(myFileUrl);
       myFileUrl = URL.createObjectURL(f);
-      myFileKey = fileKey(S);   // trust her pick, but warn if it doesn't look like the same file
+      myFileKey = fileKey(S);   // trust their pick, but warn if it doesn't look like the same file
       if (f.size !== S.size) toast("Heads up: this file isn't identical, timing may differ slightly");
       if (conn && conn.open) conn.send({ type: "want-stream", on: false });
       sv.srcObject = null;
