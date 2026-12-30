@@ -437,11 +437,18 @@
     const retry = fn => { clearTimeout(retryTimer); retryTimer = setTimeout(fn, 3000); };
     const redial = () => { if (!rebuilding) retry(openConn); };
     const rebuild = () => { rebuilding = true; retry(() => { peer.destroy(); connect(); }); };
+    // The broker only does the handshake, so losing it doesn't end a call that's already up, and PeerJS goes
+    // back to it by itself. But a phone that changed networks lost both: look again once WebRTC has had time to notice.
+    let linkCheck = null;
+    const checkLink = () => { linkCheck ||= setTimeout(() => {
+      linkCheck = null;
+      if (conn && conn.open && !/^(connected|completed)$/.test(conn.peerConnection.iceConnectionState)) { peer.destroy(); connect(); }
+    }, 8000); };
     function connect() {
       clearTimeout(retryTimer); rebuilding = false;
       if (!peer || peer.destroyed) {
         peer = new Peer({ debug: 1, config: ICE.config });
-        peer.on("open", () => ICE.ready().then(openConn));
+        peer.on("open", () => ICE.ready().then(() => { if (!conn || !conn.open) openConn(); }));
         peer.on("call", call => {
           call.answer(undefined, { sdpTransform: Quality.preferH264 });
           call.on("stream", s => {
@@ -457,6 +464,8 @@
           if (err.type === "peer-unavailable") {
             overlay("Not sharing right now", "This page will connect as soon as Chris opens the share page.");
             redial();
+          } else if (err.type === "network" && conn && conn.open) {
+            checkLink();
           } else if (err.type === "network" || err.type === "server-error") {
             overlay("Connection lost", "Retrying…");
             rebuild();
