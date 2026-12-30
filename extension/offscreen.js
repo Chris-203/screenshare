@@ -13,7 +13,7 @@ const STALE_MS = 12000;    // pings arrive every 5s, so this is two missed in a 
 // Message types that belong to this file. They are never passed on from one guest to another.
 const RESERVED = new Set(["hello", "pending", "denied", "busy", "roster", "ping", "pong", "tick", "joined", "rename", "hostname", "vc", "left"]);
 
-let peer = null, party = null, retryTimer = null;
+let peer = null, party = null, retryTimer = null, linkTimer = null;
 
 // ---- guest side: one connection, to the host
 let conn = null;
@@ -56,7 +56,7 @@ function sendVc(to, d) {
 }
 
 function close() {
-  clearTimeout(retryTimer);
+  clearTimeout(retryTimer); clearTimeout(linkTimer); linkTimer = null;
   const old = [...guests.values()];
   guests.clear();
   old.forEach(g => { clearTimeout(g.joinTimer); try { g.conn.close(); } catch {} });
@@ -73,7 +73,8 @@ function open(p, attempt = 0) {
   party = p;
   peer = new Peer(p.role === "host" ? hostId() : guestId(), { debug: 1, config: ICE.config });
   peer.on("open", () => {
-    if (p.role === "host") { hostStatus(); toVc({ up: true }); } else { status("connecting"); ICE.ready().then(dial); }
+    clearTimeout(retryTimer);
+    if (p.role === "host") { hostStatus(); toVc({ up: true }); } else if (!conn || !conn.open) { status("connecting"); ICE.ready().then(dial); }
   });
   peer.on("connection", c => { if (party && party.role === "host") onGuest(c); });
   peer.on("disconnected", () => { if (peer && !peer.destroyed) peer.reconnect(); });
@@ -83,8 +84,19 @@ function open(p, attempt = 0) {
     // The ID is taken: usually our own last session that the broker hasn't dropped yet, so wait it out.
     // After about 30 s it's someone else's party with this room name.
     else if (e.type === "unavailable-id") { if (attempt < 10) { status(attempt ? "room-busy" : "connecting"); retryTimer = setTimeout(() => open(party, attempt + 1), 3000); } else status("room-taken"); }
-    else if (["network", "server-error", "socket-error", "socket-closed"].includes(e.type)) { status("reconnecting"); retryTimer = setTimeout(() => open(party), 4000); }
+    else if (e.type === "network" && links().some(c => c.open)) checkLinks();
+    else if (["network", "server-error", "socket-error", "socket-closed"].includes(e.type)) { status("reconnecting"); clearTimeout(retryTimer); retryTimer = setTimeout(() => open(party), 4000); }
   });
+}
+
+// The broker only does the handshake, so losing it doesn't end a party that's already connected, and PeerJS goes
+// back to it by itself. But a computer that changed networks lost both: look again once WebRTC has had time to notice.
+const links = () => party.role === "host" ? [...guests.values()].map(g => g.conn) : conn ? [conn] : [];
+function checkLinks() {
+  linkTimer ||= setTimeout(() => {
+    linkTimer = null;
+    if (party && !links().some(c => c.open && /^(connected|completed)$/.test(c.peerConnection.iceConnectionState))) { status("reconnecting"); open(party); }
+  }, 8000);
 }
 
 // ------------------------------------------------------------ clocks
