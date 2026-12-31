@@ -21,6 +21,10 @@
   #rename { margin-bottom: 14px; }
   .check { margin-bottom: 14px; font-size: 14px; }
   .two > button { flex: 1; }
+  .report { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 8px; }
+  .report .note { font-size: 13px; margin: 4px 0 8px; overflow-wrap: anywhere; }
+  .linky { background: none; padding: 4px 0; min-height: 32px; font-size: 14px; font-weight: 400; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+  .linky:hover { background: none; color: var(--text); }
   .err { color: var(--bad); margin-top: 12px; }
 </style>
 </head>
@@ -52,6 +56,15 @@
       <button id="copy">Copy code</button>
       <button id="leave" class="quiet">Leave party</button>
     </div>
+  </div>
+
+  <div class="report">
+    <button id="report" class="linky">Report an ad</button>
+    <div id="reportAsk" class="hidden">
+      <p class="note">Got it. What was playing when you pressed?</p>
+      <div class="row two"><button id="wasAd">An ad</button><button id="wasShow">The show</button></div>
+    </div>
+    <p class="note hidden" id="reportNote" role="status"></p>
   </div>
 
   <p class="err hidden" id="err" role="alert"></p>

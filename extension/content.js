@@ -1112,6 +1112,13 @@
     if (!m || m.to) return;   // messages with `to` are for the background/offscreen, not us
     // The host's invite link carries the page it's on, so a guest opening the link lands on the same title.
     if (m.type === "where") return reply({ ok: true, url: location.href, title: document.title });
+    // "Report an ad" in the popup. Works with or without a party.
+    if (m.type === "report") {
+      const yes = on => on ? "yes" : "no";
+      adReport(hostEl, () => { const v = findVideo(); return `by its marks ${yes(deepFind(AD_SELECTORS))}, by its wording ${yes(v && adText(playerRoot(v)))}`; })
+        .then(text => reply(text ? { ok: true, text } : { ok: false, error: "There's no video on this page. Open the show first." }), () => reply({ ok: false }));
+      return true;
+    }
     reply({ ok: true });
     if (m.type === "activate") activate(m);
     else if (m.type === "deactivate") deactivate();

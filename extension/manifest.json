@@ -47,7 +47,7 @@
         "*://*.tubitv.com/*",
         "*://*.pluto.tv/*"
       ],
-      "js": ["content.js"],
+      "js": ["report.js", "content.js"],
       "run_at": "document_idle"
     },
     {
