@@ -486,9 +486,10 @@
     const box = document.createElement("div"), host = document.createElement("div"); host.id = "yt"; box.append(host); container.append(box);
     let state = -1;
     // ownTo: where our own last seek is heading. byHand: the viewer pressed play or skipped, and it's still loading.
+    // parked: our own seek to where the party is paused is loading; it ends in "paused", which isn't the viewer pausing.
     // lead: how far ahead to aim a seek so it lands in time, learned from how long this viewer's YouTube takes to load.
     const A = {
-      kind: "yt", lastOwnSeek: 0, lastOwnPlay: 0, ownTo: null, byHand: false, target: 0, lead: 0.12, aimed: 0, player: null,
+      kind: "yt", lastOwnSeek: 0, lastOwnPlay: 0, ownTo: null, byHand: false, target: 0, parked: false, lead: 0.12, aimed: 0, player: null,
       title: () => { try { return A.player.getVideoData().title || ""; } catch { return ""; } },
       time: () => (A.player && A.player.getCurrentTime) ? A.player.getCurrentTime() : 0,
       dur: () => (A.player && A.player.getDuration) ? A.player.getDuration() : 0,
@@ -496,9 +497,9 @@
       buffering: () => state === 3,
       ready: () => state === 1 || state === 2 || state === 5,
       state: () => state,
-      play: () => { A.lastOwnPlay = now(); A.player.playVideo(); },
+      play: () => { A.lastOwnPlay = now(); A.parked = false; A.player.playVideo(); },
       pause: () => A.player.pauseVideo(),
-      seek: t => { A.lastOwnSeek = now(); A.ownTo = A.target = Math.max(0, t); A.aimed = 0; A.byHand = false; A.player.seekTo(A.ownTo, true); },
+      seek: t => { A.lastOwnSeek = now(); A.ownTo = A.target = Math.max(0, t); A.aimed = 0; A.byHand = A.parked = false; A.player.seekTo(A.ownTo, true); },
       rate: () => {},
       destroy: () => { try { A.player.destroy(); } catch {} box.remove(); },
     };
@@ -990,10 +991,12 @@
         if (type === "yt1" && !S.paused && now() - Math.max(A.lastOwnPlay, A.lastOwnSeek) < 10000) {
           A.lead = Math.min(4, Math.max(0.12, A.aimed + expected() - t)); A.aimed = 0;
         }
+        const parked = A.parked;
+        if (type === "yt1" || type === "yt2") A.parked = false;
         // Only report changes that differ from shared state, so our own corrections never echo back.
         // (YouTube can auto-start after a programmatic seek; don't mistake that for the viewer pressing play.)
         if ((type === "play" || (type === "yt1" && now() - A.lastOwnSeek > 1500)) && S.paused) cmd("play", t);
-        if ((type === "pause" || type === "yt2") && !S.paused && !(A.el && A.el.ended) && now() - A.lastOwnPlay > 1500) cmd("pause", t);
+        if ((type === "pause" || type === "yt2") && !parked && !S.paused && !(A.el && A.el.ended) && now() - A.lastOwnPlay > 1500) cmd("pause", t);
         if (type === "seeked" && now() - A.lastOwnSeek > 800) cmd("seek", t);
         if (type === "yt1" || type === "playing") show($("vBanner"), false);
       },
@@ -1030,7 +1033,7 @@
         if (onItsWay && A.buffering()) return;   // pausing or seeking again would restart the loading
         if (!A.paused()) A.pause();
         const notStarted = A.kind === "yt" && (A.state() === -1 || A.state() === 5);
-        if (!notStarted && !onItsWay && Math.abs(cur - S.t) > 0.25) A.seek(S.t);
+        if (!notStarted && !onItsWay && Math.abs(cur - S.t) > 0.25) { A.seek(S.t); A.parked = A.kind === "yt"; }
         A.rate(1);
         return;
       }

@@ -365,6 +365,9 @@ async function youtubeSuite(web) {
       await expectPlayingInSync("youtube", `Viewer whose YouTube loads for ${load / 1000} s`, host, viewer, { settle: 0, window: 5000 });
       const more = await seeks() - n;
       check("youtube", "It isn't moved again once it plays", more === 0, `${more} more seeks`);
+      // The guest is still loading the new spot, paused, when the host plays on. That must not count as the guest pausing.
+      await host.evaluate(() => __yt.userSeek(400));
+      await expectPlayingInSync("youtube", "Host skips while it loads that slowly", host, viewer, { settle: 11000, window: 2000 });
     }
   } finally {
     await Promise.all(browsers.map(b => b.close().catch(() => {})));
