@@ -569,7 +569,7 @@
 
   // ------------------------------------------------------------ local → partner
   function onLocal(type, late) {
-    if (type !== "play") stopNudge();
+    if (type !== "play") { stopNudge(); partyAt = null; }
     // During your own ad the video's events belong to the ad, so none of them go out.
     if (!active || !video || myAd || Date.now() < suppressUntil) return;
     // Chrome pauses a muted video in a tab in the background by itself. That isn't this person pausing.
@@ -600,7 +600,7 @@
     bind();
     if (!video) return toast(`${partner} is playing something, open the same title to sync`);
     const elapsed = Math.max(0, (Date.now() - m.at) / 1000);
-    stopNudge();
+    stopNudge(); partyAt = null;
     suppress(1200);
     if (m.type === "play") {
       const target = m.t + elapsed;
@@ -649,17 +649,18 @@
     // Netflix's player isn't driven through its <video>, and some players undo or choke on a speed change:
     // those only get the jump, at the old gap.
     if (!speedOk) { if (Math.abs(drift) > 1.2) { suppress(1500); doSeek(target); } return; }
-    if (Math.abs(drift) >= NUDGE_MAX) { stopNudge(); suppress(1500); doSeek(target); }
+    if (drift >= NUDGE_BEHIND || drift <= -NUDGE_AHEAD) { stopNudge(); suppress(1500); doSeek(target); }
     else if (Math.abs(drift) > NUDGE_MIN) nudge(drift);
     else stopNudge();
   }
 
   // ------------------------------------------------------------ catching up by speed
   // A small gap is closed by playing a little faster (behind) or slower (ahead) for a few seconds instead of
-  // jumping: a jump on a streaming site usually means loading, which can hold everyone again. Only a gap of
-  // NUDGE_MAX or more still jumps. Jellyfin's SyncPlay and the watch party page do the same.
-  const NUDGE_MIN = 0.15, NUDGE_MAX = 2, NUDGE_FAST = 1.1, NUDGE_SLOW = 0.92;
-  let nudgeRate = 0, nudgeTimer = 0, nudgeStalls = 0;
+  // jumping: a jump on a streaming site usually means loading, which can hold everyone again, and skips part of
+  // the show. Only a bigger gap still jumps. Jellyfin's SyncPlay and the watch party page do the same.
+  // Being behind by half a second or more is closed at 1.25x, so a 5 s gap takes a little over 20 s.
+  const NUDGE_MIN = 0.15, NUDGE_BEHIND = 7, NUDGE_AHEAD = 2, NUDGE_FASTER = 1.25, NUDGE_FAST = 1.1, NUDGE_SLOW = 0.92;
+  let nudgeRate = 0, nudgeTimer = 0, nudgeStalls = 0, nudgeAt = 0;
   // Off for this page once the player shows it won't take a speed change (Netflix from the start).
   let speedOk = !isNetflix;
   function noSpeed() { stopNudge(); speedOk = false; }
@@ -667,13 +668,15 @@
     // Leave the video alone while it's stuck, or when someone else (the person, the site) set its speed.
     if (!video || stallSince || myBuf || myAd || held || video.paused) return stopNudge();
     if (video.playbackRate !== 1 && !(nudgeRate && video.playbackRate === nudgeRate)) return;
-    const rate = drift > 0 ? NUDGE_FAST : NUDGE_SLOW;
+    const rate = drift >= 0.5 ? NUDGE_FASTER : drift > 0 ? NUDGE_FAST : NUDGE_SLOW;
     clearTimeout(nudgeTimer);
-    nudgeRate = rate;
-    try { video.playbackRate = rate; } catch { return noSpeed(); }
-    // A player that puts its own speed straight back is fighting us: stop for this page.
-    const v = video;
-    setTimeout(() => { if (nudgeRate === rate && v === video && v.playbackRate !== rate && !stallSince) noSpeed(); }, 400);
+    if (video.playbackRate !== rate) {
+      nudgeRate = rate; nudgeAt = Date.now();
+      try { video.playbackRate = rate; } catch { return noSpeed(); }
+      // A player that puts its own speed straight back is fighting us: stop for this page.
+      const v = video;
+      setTimeout(() => { if (nudgeRate === rate && v === video && v.playbackRate !== rate && !stallSince) noSpeed(); }, 400);
+    }
     // Back to normal speed once the gap should be closed; the next heartbeat (4 s) checks again.
     nudgeTimer = setTimeout(stopNudge, Math.min(4500, Math.abs(drift) / Math.abs(rate - 1) * 1000));
   }
@@ -683,9 +686,21 @@
     nudgeRate = 0;
   }
 
+  // The host's own video stopped for a moment and the guests played on. The party is where they are, not where the
+  // host's video is, so the heartbeat says that spot and the host speeds up to it like a guest would.
+  let partyAt = null;   // { t, at }: where the party was at that moment; null while the host's video is the party
+  // While everyone waits for the host's video the party stands still.
+  const partyTime = () => !partyAt ? video.currentTime : myBuf ? partyAt.t : partyAt.t + Math.max(0, (Date.now() - partyAt.at) / 1000);
+  function hostCatchUp() {
+    if (!partyAt || !video || myBuf || stallSince) return;
+    const drift = partyTime() - video.currentTime;
+    if (!speedOk || video.paused || drift < NUDGE_MIN || drift >= NUDGE_BEHIND) { partyAt = null; stopNudge(); return; }
+    nudge(drift);
+  }
+
   function sendTick(force, snap) {
     if (!active || role !== "host" || !video || myAd) return;
-    send({ type: "tick", t: video.currentTime, paused: video.paused, at: Date.now(), force: !!force, snap: !!snap, hostOnly });
+    send({ type: "tick", t: partyTime(), paused: video.paused, at: Date.now(), force: !!force, snap: !!snap, hostOnly });
   }
 
   // `moved` means this person just went to another page (not a reply to someone joining), so the others may follow.
@@ -971,23 +986,17 @@
   }
 
   // ------------------------------------------------------------ buffering
-  // Same idea as an ad break: whoever's video is stuck loading tells the others, everyone else pauses,
-  // and when it's moving again the host picks up and brings everyone back to its spot.
+  // A short stop in the middle of playing holds nobody: whoever fell behind speeds up afterwards. A longer one
+  // works like an ad break: whoever's video is stuck loading tells the others, everyone else pauses, and when
+  // it's moving again the host picks up and brings everyone back to its spot.
   // "Stuck" means playing (not paused) while the time hasn't moved for BUF_AFTER. That works on every
   // player, including ones that never fire a "waiting" event, and a quick seek that loads fast doesn't count.
-  const BUF_AFTER = 1000;
-  // A shaky connection stops for a moment over and over in the middle of playing, and holding everyone each
-  // time makes the whole party choppy. So each such hold in the last 2 minutes makes the next one wait longer
-  // before it counts: 1 s, then 2.5 s, then 4 s. Shorter stops just catch up by themselves.
-  // Loading right after play or a skip isn't that: it always holds after 1 s, and then everyone picks up from
-  // this person's spot. Leaving it to catch up would mean moving them, which starts the loading over.
-  const stallTimes = [];
-  let lastJump = 0, bufStart = 0;
-  function bufAfter(now) {
-    if (stallSince - lastJump < 3000) return BUF_AFTER;
-    while (stallTimes.length && now - stallTimes[0] > 120000) stallTimes.shift();
-    return stallTimes.length >= 2 ? 4000 : stallTimes.length === 1 ? 2500 : BUF_AFTER;
-  }
+  const BUF_AFTER = 1000, BUF_AFTER_PLAYING = 5000;
+  // Loading right after play or a skip holds after 1 s, and then everyone picks up from this person's spot.
+  // Leaving it to catch up would mean moving them, which starts the loading over. A host whose player won't take
+  // a speed change (Netflix) can't catch up without a jump either, so everyone waits for that one after 1 s too.
+  let lastJump = 0, bufStart = 0, bufPlaying = false;
+  const canWait = () => stallSince - lastJump >= 3000 && (role === "guest" || speedOk);
   // The end of someone's loading carries where their video is, so the host can pick up from there
   // instead of sending them forward to its own spot, which would make them load all over again.
   let myBuf = false, bufSent = 0, lastT = -1, stallSince = 0, moving = 0, caughtUp = null, bufEnded = 0;
@@ -996,25 +1005,31 @@
     if (!myBuf) return;
     myBuf = false;
     // Loading this long, the others have carried on without us (BUF_GIVEUP), so go to where they are now.
-    if (now - bufStart > BUF_GIVEUP - 2000) { bufEnded = 0; send({ type: "buffer", on: false, at: now }); if (role === "guest") send({ type: "syncreq" }); return; }
-    bufEnded = now; send({ type: "buffer", on: false, at: now, t: video ? video.currentTime : null });
+    if (now - bufStart > BUF_GIVEUP - 2000) { bufEnded = 0; partyAt = null; send({ type: "buffer", on: false, at: now }); if (role === "guest") send({ type: "syncreq" }); return; }
+    bufEnded = now;
+    // After a long stop in the middle of playing nobody is sent back to this person's spot: they catch up by speed.
+    // The party stopped at partyAt, and plays on from there about a second from now, when the host's heartbeat goes out.
+    if (bufPlaying) { if (partyAt) partyAt.at = now + 900; send({ type: "buffer", on: false, at: now }); return; }
+    send({ type: "buffer", on: false, at: now, t: video ? video.currentTime : null });
   }
   function checkBuffer(now) {
     const t = video ? video.currentTime : -1;
     const playing = !!video && !video.paused && !video.ended && !myAd && !held;
     if (playing && Math.abs(t - lastT) < 0.01) {
       // A player that starts loading when its speed changes: two of those and speed changes stop for this page.
-      if (!stallSince && nudgeRate && ++nudgeStalls >= 2) noSpeed();
+      if (!stallSince && nudgeRate && now - nudgeAt < 1500 && ++nudgeStalls >= 2) noSpeed();
       stallSince ||= now; moving = 0;
+      if (role === "host" && !partyAt && canWait()) partyAt = { t, at: stallSince };
     }
     else { stallSince = 0; moving = playing ? moving + 1 : 0; }
     lastT = t;
-    if (!myBuf && stallSince && now - stallSince >= bufAfter(now)) {
-      myBuf = true; bufStart = now; if (stallSince - lastJump >= 3000) stallTimes.push(now); sendBuf();
-      if (stallTimes.length === 3) toast("Your video keeps stopping to load, so the others only wait for longer stops now", null, null, 5000);
+    if (!myBuf && stallSince && now - stallSince >= (canWait() ? BUF_AFTER_PLAYING : BUF_AFTER)) {
+      if (partyAt) partyAt.t = partyTime();
+      myBuf = true; bufStart = now; bufPlaying = canWait(); sendBuf();
     }
     else if (myBuf && (!playing || moving >= 2)) endBuf(now);   // moving again for two checks in a row, or paused / gone
     else if (myBuf && now - bufSent > 5000) sendBuf();
+    hostCatchUp();
   }
   function onBuffer(m) {
     if (!adIn()) return;
@@ -1035,6 +1050,7 @@
     // The host remembers whether the show was playing when the break began, to pick up again after it.
     if (busy && !wasBusy && role === "host") { resumeAfterHold = myAd || myBuf || Date.now() - lastPlaying < 3000 || !!(video && !video.paused); caughtUp = null; }
     if (held || myAd || myBuf) stopNudge();
+    if (held || myAd) partyAt = null;
     if (held) {
       bind();
       if (video && !video.paused) { suppress(1500); doPause(); }
@@ -1096,11 +1112,11 @@
   }
   function deactivate() {
     active = false; timers.forEach(clearInterval); timers = [];
-    stopNudge(); speedOk = !isNetflix; nudgeStalls = 0;
+    stopNudge(); speedOk = !isNetflix; nudgeStalls = 0; partyAt = null;
     off.splice(0).forEach(f => f()); video = null;
     hostOnly = false; lastHost = null;
     myAd = false; held = false; wasBusy = false; adMisses = 0; adsBy.clear(); adIgnored.clear(); adKey = "";
-    myBuf = false; bufBy.clear(); bufSince.clear(); hiddenBy.clear(); stallTimes.length = 0; lastJump = 0; bufStart = 0; lastT = -1; stallSince = 0; moving = 0; caughtUp = null; bufEnded = 0;
+    myBuf = false; bufBy.clear(); bufSince.clear(); hiddenBy.clear(); lastJump = 0; bufStart = 0; lastT = -1; stallSince = 0; moving = 0; caughtUp = null; bufEnded = 0;
     closeVc();
     hostEl.remove();
     document.removeEventListener("mousemove", showBtn);
