@@ -83,6 +83,8 @@ A fourth suite, `node run.mjs youtube`, has the guest start, skip, drag and paus
 
 `party.html` and the extension scripts run unmodified. Only PeerJS is replaced: `fake-peer.js` carries the same messages through a local hub with 60 to 100 ms of delay each way, and the page test also sets the viewer's clock 4.3 seconds ahead. So these tests cover the sync logic. Apart from that video chat check they do not cover WebRTC, the PeerJS broker, the real YouTube player, streaming a local file, Netflix's player path, Safari, or reconnecting. If a change makes sync looser on purpose, change the limit in `run.mjs` in the same pull request and say why. If you use a PeerJS feature the tests have not seen (a new event or method), add it to `fake-peer.js`.
 
+All three playback suites also have one side pause 0.7 s after the other presses play. That pause must count. In the extension it's a real mouse click, because `content.js` tells a person's press from a player's own events by the click or key just before it.
+
 A fifth suite, `node run.mjs report`, presses the popup's real "Report an ad" button on a stand-in Netflix page with a name, email, account number and title planted in it. The saved file must describe the ad and contain none of those.
 
 Everything else is checked by hand, and every change should say how:

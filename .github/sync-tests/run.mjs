@@ -239,6 +239,24 @@ const LAUNCH_ARGS = ["--autoplay-policy=no-user-gesture-required", "--disable-ba
 const MEDIA_ARGS = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--disable-features=WebRtcHideLocalIpsWithMdns"];
 const watchErrors = (page, who) => page.on("pageerror", e => console.log(`  [${who} page error] ${e.message}`));
 
+// A press right after the party starts playing. It must count, not be taken for the page's own doing and undone.
+async function quickPresses(suite, who, host, viewer, press) {
+  await onVideo(host, v => v.pause());
+  await expectPausedInSync(suite, "Host pauses before the quick presses", host, viewer);
+  await onVideo(host, v => { v.play(); });
+  await sleep(700);
+  await press(viewer);
+  await expectPausedInSync(suite, `${who} pauses right after the host's play`, host, viewer, { settle: 1200 });
+  await sleep(6000);
+  await expectPausedInSync(suite, `${who}'s quick pause isn't undone`, host, viewer, { settle: 0 });
+  await onVideo(viewer, v => { v.play(); });
+  await sleep(700);
+  await press(host);
+  await expectPausedInSync(suite, `Host pauses right after the ${who.toLowerCase()}'s play`, host, viewer, { settle: 1200 });
+  await onVideo(host, v => { v.play(); });
+  await sleep(3000);
+}
+
 // ---------------------------------------------------------------- suite: party.html
 async function partySuite(hub, web) {
   console.log(`\nWatch party page (party.html), video link mode. Network ${NET.delay}-${NET.delay + NET.jitter} ms each way, viewer clock ${CLOCK_SKEW} ms ahead.`);
@@ -276,6 +294,7 @@ async function partySuite(hub, web) {
     await expectPausedInSync("party", "Viewer joins before anything plays", host, viewer);
     check("party", "Host sees the viewer's name in the status line", await host.textContent("#hostStatus") === "Tester is in the party");
     await scenario("party", host, viewer, hub, { host: "Host", viewer: "Viewer" });
+    await quickPresses("party", "Viewer", host, viewer, page => onVideo(page, v => v.pause()));
 
     // Joining a party that is already playing.
     await join();
@@ -342,6 +361,10 @@ async function youtubeSuite(web) {
     await guest("userPause"); await expectPausedInSync("youtube", "Viewer pauses", host, viewer);
     await guest("userSeek", 100); await expectPausedInSync("youtube", "Viewer skips to 1:40 while paused", host, viewer); await near("The host went to 1:40 too", 100);
     await guest("userPlay"); await playing("Viewer presses play again");
+    await host.evaluate(() => __yt.userPause()); await sleep(2500);
+    await host.evaluate(() => __yt.userPlay()); await until("the viewer to play", async () => !(await probe(viewer)).paused && (await viewer.evaluate(() => __yt.state)) === 1);
+    await sleep(300); await guest("userPause"); await expectPausedInSync("youtube", "Viewer pauses right after the host's play", host, viewer);
+    await guest("userPlay"); await playing("Viewer plays on");
     // The other way round: the host's own presses must not come back from the viewer as commands.
     await host.evaluate(() => __yt.userSeek(300)); await playing("Host skips to 5:00"); await near("The host stays at 5:00", 300);
     await host.evaluate(() => __yt.userPause()); await expectPausedInSync("youtube", "Host pauses", host, viewer);
@@ -452,6 +475,8 @@ async function extensionSuite(hub, web) {
 
     await expectPausedInSync("extension", "Guest joins before anything plays", host.page, guest.page, { settle: 500 });
     await scenario("extension", host.page, guest.page, hub, { host: "Host", viewer: "Guest" });
+    // A real click, because the extension tells a person's press from a player's own events by it.
+    await quickPresses("extension", "Guest", host.page, guest.page, page => page.mouse.click(300, 150));
 
     // Ad breaks. The stand-in page marks an ad the way YouTube does (ad-showing on the player), and the
     // video keeps playing as the ad would. The other side has to wait, and both pick up together after.
