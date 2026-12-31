@@ -486,8 +486,10 @@
     const box = document.createElement("div"), host = document.createElement("div"); host.id = "yt"; box.append(host); container.append(box);
     let state = -1;
     // ownTo: where our own last seek is heading. byHand: the viewer pressed play or skipped, and it's still loading.
+    // parked: our own seek to where the party is paused is loading; it ends in "paused", which isn't the viewer pausing.
+    // lead: how far ahead to aim a seek so it lands in time, learned from how long this viewer's YouTube takes to load.
     const A = {
-      kind: "yt", lastOwnSeek: 0, lastOwnPlay: 0, ownTo: null, byHand: false, player: null,
+      kind: "yt", lastOwnSeek: 0, lastOwnPlay: 0, ownTo: null, byHand: false, target: 0, parked: false, lead: 0.12, aimed: 0, player: null,
       title: () => { try { return A.player.getVideoData().title || ""; } catch { return ""; } },
       time: () => (A.player && A.player.getCurrentTime) ? A.player.getCurrentTime() : 0,
       dur: () => (A.player && A.player.getDuration) ? A.player.getDuration() : 0,
@@ -495,9 +497,9 @@
       buffering: () => state === 3,
       ready: () => state === 1 || state === 2 || state === 5,
       state: () => state,
-      play: () => { A.lastOwnPlay = now(); A.player.playVideo(); },
+      play: () => { A.lastOwnPlay = now(); A.parked = false; A.player.playVideo(); },
       pause: () => A.player.pauseVideo(),
-      seek: t => { A.lastOwnSeek = now(); A.ownTo = Math.max(0, t); A.byHand = false; A.player.seekTo(A.ownTo, true); },
+      seek: t => { A.lastOwnSeek = now(); A.ownTo = A.target = Math.max(0, t); A.aimed = 0; A.byHand = A.parked = false; A.player.seekTo(A.ownTo, true); },
       rate: () => {},
       destroy: () => { try { A.player.destroy(); } catch {} box.remove(); },
     };
@@ -889,7 +891,7 @@
     let myName = "", pass = null, denied = false;   // pass: lets this page rejoin after a dropped connection without asking again
     let offset = 0, bestRtt = Infinity;             // hostClock ≈ Date.now() + offset
     let pendingUntil = 0, queuedState = null;
-    let bufferingSince = 0, stallSent = false;
+    let bufferingSince = 0, readySince = 0, stallSent = false;
     let lastTick = null, loadToken = 0;
     const hostNow = () => Date.now() + offset;
     const expected = () => !S ? 0 : S.paused ? S.t : S.t + (hostNow() - S.at) / 1000;
@@ -986,19 +988,26 @@
         const t = A.time();
         // YouTube loads for a moment before it plays: let the viewer's own press finish instead of pausing it again.
         if (A.kind === "yt") A.byHand = type === "yt3" && S.paused && now() - A.lastOwnSeek > 1500 && now() - A.lastOwnPlay > 1500;
+        if (type === "yt1" && !S.paused && now() - Math.max(A.lastOwnPlay, A.lastOwnSeek) < 10000) {
+          A.lead = Math.min(4, Math.max(0.12, A.aimed + expected() - t)); A.aimed = 0;
+        }
+        const parked = A.parked;
+        if (type === "yt1" || type === "yt2") A.parked = false;
         // Only report changes that differ from shared state, so our own corrections never echo back.
         // (YouTube can auto-start after a programmatic seek; don't mistake that for the viewer pressing play.)
         if ((type === "play" || (type === "yt1" && now() - A.lastOwnSeek > 1500)) && S.paused) cmd("play", t);
-        if ((type === "pause" || type === "yt2") && !S.paused && !(A.el && A.el.ended) && now() - A.lastOwnPlay > 1500) cmd("pause", t);
+        if ((type === "pause" || type === "yt2") && !parked && !S.paused && !(A.el && A.el.ended) && now() - A.lastOwnPlay > 1500) cmd("pause", t);
         if (type === "seeked" && now() - A.lastOwnSeek > 800) cmd("seek", t);
         if (type === "yt1" || type === "playing") show($("vBanner"), false);
       },
     };
 
     // ---- the sync loop
+    // YouTube loads again after every seek and the party plays on meanwhile, so aim ahead by about that long.
+    const catchUp = () => { if (A.kind !== "yt") return A.seek(expected() + 0.03); const lead = A.lead; A.seek(expected() + lead); A.aimed = lead; };
     function reconcile() {
       if (!A || !S || mode !== "sync") return;
-      const t = now(), cur = A.time(), exp = expected();
+      const t = now(), cur = A.time(), exp = expected(), hard = A.kind === "yt" ? 0.6 : 0.4;
 
       // YouTube has no seek event: detect a user scrub as a time jump we didn't cause. Checked while it loads too,
       // because a skip nearly always loads first, and by the time that ends the jump is long past.
@@ -1010,28 +1019,36 @@
       lastTick = { cur, t };
 
       // Buffering → tell host so it can pause everyone.
-      if (!S.paused && A.buffering()) { bufferingSince ||= t; if (!stallSent && t - bufferingSince > 1200) { stallSent = true; conn && conn.send({ type: "stall" }); } }
+      if (!S.paused && A.buffering()) { bufferingSince ||= t; if (!stallSent && t - bufferingSince > 1200 + (A.aimed || 0) * 1000) { stallSent = true; conn && conn.send({ type: "stall" }); } }
       else bufferingSince = 0;
-      if (stallSent && A.ready() && !A.buffering()) { stallSent = false; conn && conn.send({ type: "ready" }); }
+      // Everyone is waiting for this viewer: only say ready once their video has loaded at the spot the party stopped at
+      // (or after 10 s, so nobody waits forever). Saying it sooner starts the party while they load again.
+      const there = !S.paused || Math.abs(cur - S.t) <= 0.25;
+      if (!stallSent || A.buffering()) readySince = 0; else readySince ||= t;
+      if (stallSent && A.ready() && !A.buffering() && (there || t - readySince > 10000)) { stallSent = false; conn && conn.send({ type: "ready" }); }
 
       if (S.paused) {
         if (A.byHand) return;   // told to the host once it has loaded; pausing or moving it now would undo it
+        const onItsWay = A.kind === "yt" && t - A.lastOwnSeek < 10000 && Math.abs(A.target - S.t) < 0.25;
+        if (onItsWay && A.buffering()) return;   // pausing or seeking again would restart the loading
         if (!A.paused()) A.pause();
         const notStarted = A.kind === "yt" && (A.state() === -1 || A.state() === 5);
-        if (!notStarted && Math.abs(cur - S.t) > 0.25) A.seek(S.t);
+        if (!notStarted && !onItsWay && Math.abs(cur - S.t) > 0.25) { A.seek(S.t); A.parked = A.kind === "yt"; }
         A.rate(1);
         return;
       }
       if (A.paused()) {
-        if (Math.abs(cur - exp) > 0.25) A.seek(exp);
+        if (A.kind === "yt") { if (Math.abs(cur - exp) > hard) catchUp(); }
+        else if (Math.abs(cur - exp) > 0.25) A.seek(exp);
         A.play();
         if (A.kind === "yt") setTimeout(() => { if (A && A.kind === "yt" && S && !S.paused && A.paused()) show($("vBanner")); }, 1800);
         return;
       }
       if (A.buffering()) return;
       const drift = cur - exp;
-      const hard = A.kind === "yt" ? 0.6 : 0.4;
-      if (Math.abs(drift) > hard) { A.seek(exp + (A.kind === "yt" ? 0.12 : 0.03)); A.rate(1); }
+      // On a slow connection a second seek right after the first only means more loading. Let it play a little first.
+      if (A.kind === "yt" && t - A.lastOwnSeek < 4000 && Math.abs(drift) < 5) return;
+      if (Math.abs(drift) > hard) { catchUp(); A.rate(1); }
       else if (A.kind === "html" && Math.abs(drift) > 0.025) A.rate(1 - Math.max(-0.06, Math.min(0.06, drift * 0.5)));  // invisible speed nudge
       else A.rate(1);
     }

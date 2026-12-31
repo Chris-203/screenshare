@@ -350,6 +350,25 @@ async function youtubeSuite(web) {
     await guest("userPlay"); await expectPausedInSync("youtube", "Host only: viewer's play is undone", host, viewer);
     await guest("userSeek", 20); await expectPausedInSync("youtube", "Host only: viewer's skip is undone", host, viewer);
     check("youtube", "Host only: the host stays put", Math.abs((await probe(host)).t - before) < 1);
+    await host.uncheck("#ctrlOpt");
+    // A guest whose YouTube takes long to load: it must settle, not load over and over trying to catch up.
+    for (const load of [1000, 2500]) {
+      await host.evaluate(() => __yt.userPause());
+      await viewer.addInitScript(ms => { self.__ytLoad = ms; }, load);
+      await viewer.goto(`${base}/party.html?r=${code}`);
+      await viewer.fill("#nameInput", "Tester");
+      await viewer.press("#nameInput", "Enter");
+      await host.click("#requests button.primary");
+      await until("the slow player", () => probe(viewer)); await sleep(2000);
+      await host.evaluate(() => __yt.userPlay()); await sleep(8000);
+      const seeks = () => viewer.evaluate(() => __yt.seeks || 0), n = await seeks();
+      await expectPlayingInSync("youtube", `Viewer whose YouTube loads for ${load / 1000} s`, host, viewer, { settle: 0, window: 5000 });
+      const more = await seeks() - n;
+      check("youtube", "It isn't moved again once it plays", more === 0, `${more} more seeks`);
+      // The guest is still loading the new spot, paused, when the host plays on. That must not count as the guest pausing.
+      await host.evaluate(() => __yt.userSeek(400));
+      await expectPlayingInSync("youtube", "Host skips while it loads that slowly", host, viewer, { settle: 11000, window: 2000 });
+    }
   } finally {
     await Promise.all(browsers.map(b => b.close().catch(() => {})));
   }
