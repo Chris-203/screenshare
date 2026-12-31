@@ -107,3 +107,29 @@ $("rename").onsubmit = async e => {
 };
 $("hostOnly").onchange = async () => { await bg({ cmd: "setControl", hostOnly: $("hostOnly").checked }); render(); };
 $("leave").onclick = async () => { await bg({ cmd: "leave" }); render(); };
+
+// "Report an ad": the page is read the moment the button is pressed, because the ad may be over by the
+// time the question is answered. The file is saved on this computer and sent nowhere.
+let report = null;
+$("report").onclick = async () => {
+  err(); show($("reportNote"), false); $("report").disabled = true;
+  let r = null;
+  try { r = await chrome.tabs.sendMessage(tabId, { type: "report" }); } catch {}
+  $("report").disabled = false;
+  if (!r || !r.ok) return err((r && r.error) || "Open the show in this tab first. If it's already open, reload the page and try again.");
+  report = r.text;
+  show($("report"), false); show($("reportAsk")); $("wasAd").focus();
+};
+const saveReport = what => () => {
+  const site = (/^Site: (?:www\.)?([a-z0-9.-]+)/.exec(report) || ["", "site"])[1].replace(/\.[a-z]+$/, "").replace(/\./g, "-");
+  const two = n => String(n).padStart(2, "0"), d = new Date();
+  const file = `stream-sync-${what}-${site}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.txt`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([`Stream Sync report. Playing when pressed: ${what === "ad" ? "an ad" : "the show"}\n${report}`], { type: "text/plain;charset=utf-8" }));
+  a.download = file; a.click();
+  show($("reportAsk"), false); show($("report"));
+  $("reportNote").textContent = `Saved ${file} to your downloads. Send it to the host. Names, emails and titles are left out.`;
+  show($("reportNote"));
+};
+$("wasAd").onclick = saveReport("ad");
+$("wasShow").onclick = saveReport("show");

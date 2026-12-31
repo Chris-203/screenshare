@@ -4,11 +4,12 @@
 // further apart than the limits below.
 //
 //   cd .github/sync-tests && npm ci && npx playwright install chromium
-//   node run.mjs                 all four suites
+//   node run.mjs                 all five suites
 //   node run.mjs party           only the watch party page (party.html)
 //   node run.mjs youtube         only the watch party page with a (stand-in) YouTube player
 //   node run.mjs extension       only the Stream Sync extension
 //   node run.mjs screen          only the screen share page's sound (index.html)
+//   node run.mjs report          only the extension's "Report an ad" file
 //   node run.mjs party --fault   drops sync messages on purpose; must exit 1
 //
 // What is real: party.html and every extension script, unmodified, in real browsers
@@ -1113,6 +1114,81 @@ async function screenSuite(web) {
   }
 }
 
+
+// ---------------------------------------------------------------- "Report an ad" (extension)
+// The real popup page and its real download, on a stand-in Netflix page that has a name, an email, an account
+// number and a title planted wherever a site might put them. The file must describe the ad and hold none of those.
+async function reportSuite() {
+  console.log("\nStream Sync's Report an ad file.");
+  const ok = (step, pass, note = "") => check("report", step, !!pass, note);
+  const work = mkdtempSync(join(tmpdir(), "sync-tests-")), ext = join(root, "extension");
+  const sample = readFileSync(join(here, "sample.webm"));
+  const html = `<!doctype html><meta charset="utf-8"><title>Zebulon Heist - Netflix</title><body style="margin:0;background:#000">
+    <div class="watch-video" data-uia="player" style="position:relative;width:640px;height:360px"><video src="/sample.webm" width="640" height="360" muted autoplay></video>
+      <div style="position:absolute;left:0;top:0">
+        <div class="x1abc-AdPill" data-uia="modular-ads-pill" id="pill"><span>Ad</span> <span>1 of 2 · 0:28</span></div>
+        <h4 data-uia="video-title">Zebulon Heist</h4>
+        <a href="/account?email=quillfeather@example.com" aria-label="Quillfeather, 5550142233">Hi Quillfeather quillfeather@example.com</a>
+        <div data-uia="profile-Quillfeather">Quillfeather</div><div class="user-5550142233" data-testid="Quillfeather Home">555 014 2233</div>
+        <img alt="Quillfeather" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div></div>
+    <div id="closed" style="position:absolute;left:0;top:300px;width:90px;height:20px"></div>
+    <script>
+      document.getElementById("closed").attachShadow({ mode: "closed" }).innerHTML = '<b class="closed-ad-timer">Ad</b>';
+      const player = { getCurrentTime: () => 61000, getDuration: () => 5400000, play() {}, pause() {}, getAdBreaks() { window.adCalled = true; } };
+      const state = { profiles: { q: { adName: "Quillfeather" } }, player: { adBreak: { isPlaying: true, position: 1, token: "Quillfeather-token", id: 5550142233 } }, title: "Zebulon" };
+      window.netflix = { appContext: { state: { playerApp: { getState: () => state, getAPI: () => ({ videoPlayer: { getAllPlayerSessionIds: () => ["watch-1"], getVideoPlayerBySessionId: () => player } }) } } } };
+    </script>`;
+  const ctx = await chromium.launchPersistentContext(join(work, "profile"), {
+    channel: "chromium", headless: true, acceptDownloads: true,
+    args: [...LAUNCH_ARGS, ...MEDIA_ARGS, `--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+  });
+  try {
+    await ctx.route("https://www.netflix.com/**", route => new URL(route.request().url()).pathname === "/sample.webm"
+      ? route.fulfill({ status: 200, contentType: "video/webm", body: sample })
+      : route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: route.request().url().includes("/watch/") ? html : "<p>No video here" }));
+    const worker = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker", { timeout: 20000 });
+    const page = ctx.pages()[0] || await ctx.newPage();
+    await page.goto("https://www.netflix.com/watch/81234567?trackId=5550142233");
+    await hasVideo(page);
+    // The popup is opened in a tab of its own here, so "the active tab" has to be pointed at the show.
+    const popup = await ctx.newPage(); watchErrors(popup, "popup");
+    await popup.addInitScript(() => { const query = chrome.tabs.query.bind(chrome.tabs); chrome.tabs.query = async () => { const me = await chrome.tabs.getCurrent(); return (await query({})).filter(t => t.id !== me.id); }; });
+    await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
+    // In a party Stream Sync's own chat and names are on the page too, and they must stay out of the file.
+    await popup.evaluate(async () => { const [tab] = await chrome.tabs.query({}); await chrome.tabs.sendMessage(tab.id, { type: "activate", role: "host", name: "Quillfeather", status: "connected" }); });
+    const shot = async name => { if (process.env.REPORT_SHOTS) await popup.locator("main").screenshot({ path: join(process.env.REPORT_SHOTS, name) }); };
+    await shot("1-button.png");
+    const save = async button => {
+      await popup.click("#report");
+      await popup.waitForSelector(button, { timeout: 8000 });
+      await shot("2-question.png");
+      const [d] = await Promise.all([popup.waitForEvent("download"), popup.click(button)]);
+      return { name: d.suggestedFilename(), text: readFileSync(await d.path(), "utf8") };
+    };
+    const ad = await save("#wasAd");
+    await shot("3-saved.png");
+    ok("The ad file is saved with a clear name", /^stream-sync-ad-netflix-\d{6}\.txt$/.test(ad.name) && /Playing when pressed: an ad/.test(ad.text), ad.name);
+    ok("It has the ad's marks and wording", /AdPill.*data-uia=modular-ads-pill/.test(ad.text) && ad.text.includes('"1 of 2 · 0:28"'));
+    ok("It looks inside closed shadow roots", /closed-ad-timer "?.*Ad/.test(ad.text));
+    ok("It has the video's time", /1\. .* at \d+\.\d\d of \d+\.\d\d, playing/.test(ad.text));
+    ok("It has what Netflix's player says about ads", /adBreak\.isPlaying = true/.test(ad.text) && /getAdBreaks/.test(ad.text));
+    ok("It only lists the player's functions, it doesn't call them", !(await page.evaluate(() => window.adCalled)));
+    const leaked = ["quillfeather", "example.com", "zebulon", "heist", "5550142233", "2233", "81234567"].filter(x => ad.text.toLowerCase().includes(x));
+    ok("No name, email, account number or title in it", !leaked.length, leaked.join(", "));
+    ok("Stream Sync's own chat isn't in it", !/chatbtn|cform|vcbtn/.test(ad.text));
+    await page.evaluate(() => { document.getElementById("pill").remove(); });
+    const calm = await save("#wasShow");
+    ok("The show file is told apart from the ad file", /^stream-sync-show-/.test(calm.name) && /Playing when pressed: the show/.test(calm.text) && !/AdPill/.test(calm.text), calm.name);
+    await page.goto("https://www.netflix.com/browse");
+    await popup.click("#report");
+    const told = await until("the popup to say there's no video", () => popup.evaluate(() => !document.getElementById("err").classList.contains("hidden") && document.getElementById("err").textContent), 8000).catch(() => "");
+    ok("Without a video it says so", /no video/.test(told), told || "nothing shown");
+  } finally {
+    await ctx.close().catch(() => {});
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
 // ---------------------------------------------------------------- run
 function summary() {
   const failed = results.filter(r => !r.ok);
@@ -1133,6 +1209,7 @@ try {
   if (want("youtube") && !fault) await youtubeSuite(web);
   if (want("screen")) await screenSuite(web);
   if (want("extension")) { hub.dropSync = false; await extensionSuite(hub, web); }
+  if (want("report")) await reportSuite();
   const failed = summary();
   if (failed.length) { exit = 1; console.log(`\n${failed.length} of ${results.length} checks out of sync.`); }
   else console.log(`\nAll ${results.length} checks in sync.`);
