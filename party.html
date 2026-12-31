@@ -25,9 +25,8 @@
 <link rel="stylesheet" href="extension/ui.css">
 <style>
   .reqs { margin-top: 20px; }
-  .peek img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: var(--panel); margin-bottom: 14px; }
-  @media (max-height: 560px) { .peek img { display: none; } }
-  .peek b { display: block; color: var(--text); font-size: 17px; overflow-wrap: anywhere; }
+  .peek img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: var(--panel); }
+  .peek b { display: block; color: var(--text); font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
 
   /* source picker */
   .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
@@ -40,16 +39,16 @@
   .filepick .note { flex: 1 1 260px; }
 
   /* stage */
-  .stage video, .stage iframe, .stage #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  .stage video, .stage iframe, .stage #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--stage); }
   .stage .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
   /* the host's empty stage: the last few links, ready to play again */
   .stage .empty { align-content: safe center; gap: 24px; overflow-y: auto; }
   .recent { width: 100%; max-width: 760px; text-align: left; }
   .rhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  .rhead h2 { font-size: 17px; color: var(--text); }
+  .rhead h2 { font-size: 18px; color: var(--text); }
   .rhead button { background: transparent; color: var(--muted); font-size: 14px; padding: 4px 0; min-height: 32px; }
   .rlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
-  .rlist button { display: block; background: transparent; padding: 0; text-align: left; font-weight: 400; font-size: 15px; line-height: 1.35; }
+  .rlist button { display: block; background: transparent; padding: 0; text-align: left; font-weight: 400; font-size: 14px; line-height: 1.35; }
   .rlist .pic { display: grid; place-items: center; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: var(--radius); background: var(--raised); overflow: hidden; color: var(--muted); font-size: 24px; }
   .rlist .pic img { width: 100%; height: 100%; object-fit: cover; }
   .rlist .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
@@ -75,7 +74,7 @@
 
   /* viewer */
   body.viewing .wrap { max-width: none; padding: 0; }
-  body.viewing .stage { border-radius: 0; background: #000; aspect-ratio: auto; max-height: none; height: 100vh; height: 100dvh; }
+  body.viewing .stage { border-radius: 0; background: var(--stage); aspect-ratio: auto; max-height: none; height: 100vh; height: 100dvh; }
   .vbar { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5;
     display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius); font-size: 14px;
     background: var(--panel); transition: opacity .3s; white-space: nowrap; max-width: calc(100% - 24px); }
@@ -85,17 +84,36 @@
     width: min(680px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 4px 8px;
     background: var(--panel); border-radius: var(--radius); transition: opacity .3s; }
   .controls.faded:not(:focus-within) { opacity: 0; pointer-events: none; }
-  .controls button { padding: 8px 10px; background: transparent; font-size: 15px; }
+  .controls button { padding: 8px 10px; background: transparent; font-size: 14px; }
   .controls input[type=range] { flex: 1; min-width: 0; }
   .controls .time { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: rgba(0,0,0,.8); }
+  .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); background: var(--scrim); }
   .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
-  /* the guest's first screen: whose party, what's on, then the name */
-  .overlay.asking { background: var(--bg); }
-  .asking > div { width: min(420px, 100%); display: flex; flex-direction: column; text-align: left; }
-  .asking .big { order: -2; font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; margin-bottom: 16px; overflow-wrap: anywhere; }
-  .asking .peek { order: -1; margin-bottom: 28px; }
+  /* the guest's first screen, laid out like the start pages: whose party across the top, what's on, then the name */
+  .overlay.asking { background: var(--bg); overflow-y: auto; place-items: safe center stretch; padding: 32px 64px 8vh; }
+  .asking > div { width: 100%; max-width: 1312px; margin: 0 auto; display: flex; flex-direction: column; text-align: left; }
+  .asking .big { order: -2; font-size: clamp(40px, 4.7vw, 64px); font-weight: 700; line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; margin-bottom: 32px; overflow-wrap: anywhere; }
+  .asking .peek { order: -1; margin-bottom: 32px; }
   .asking #vSub { order: 1; font-size: 14px; margin-top: 12px; text-wrap: pretty; }
+  .asking form { max-width: 480px; }
+  .asking form input, .asking form button { min-height: 48px; }
+  @media (min-width: 861px) {
+    .asking > div:has(#peekPic:not(.hidden)) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 32px; }
+    .asking > div:has(#peekPic:not(.hidden)) > * { grid-column: 2; }
+    .asking > div:has(#peekPic:not(.hidden)) > .big { grid-column: 1 / -1; grid-row: 1; }
+    .asking > div:has(#peekPic:not(.hidden)) .peek { display: contents; }
+    .asking #peekPic { grid-area: 2 / 1 / 6 / 2; }
+    .asking > div:has(#peekPic:not(.hidden)) #peekNote { grid-area: 2 / 2; }
+    .asking > div:has(#peekPic:not(.hidden)) #peekTitle { grid-area: 3 / 2; }
+    .asking > div:has(#peekPic:not(.hidden)) form { grid-row: 4; margin-top: 28px; }
+    .asking > div:has(#peekPic:not(.hidden)) #vSub { grid-row: 5; }
+  }
+  @media (max-width: 860px) {
+    .overlay.asking { padding: 6vh 20px 24px; align-items: start; }
+    .asking .big, .asking .peek { margin-bottom: 24px; }
+    .asking .peek img { margin-bottom: 12px; }
+  }
+  @media (max-height: 560px) { .asking .peek img { display: none; } }
   .banner { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 4; pointer-events: none;
     background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px 16px; border-radius: var(--radius); }
 
@@ -124,7 +142,7 @@
   .chatlog .row { display: flex; gap: 8px; align-items: flex-start; }
   .chatlog .msg { flex: 1; min-width: 0; }
   .av { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; overflow: hidden;
-    font-size: 12px; font-weight: 600; line-height: 1; color: #fff; background: var(--line); }
+    font-size: 12px; font-weight: 600; line-height: 1; color: var(--accent-ink); background: var(--line); }
   .av.emo { font-size: 17px; }
   .chat header .hb { display: flex; gap: 2px; align-items: center; }
   .chat header #profBtn { padding: 0 8px; }
@@ -158,8 +176,9 @@
 <main id="home" class="wrap home hidden">
   <nav class="nav" aria-label="Tools"><a href="./">Screen share</a><a href="party.html" aria-current="page">Watch party</a><a href="sync.html">Stream sync</a></nav>
   <div class="hero">
-    <div>
-      <h1>Watch together, in sync</h1>
+    <h1>Watch together, in sync</h1>
+    <img class="shot" src="img/party.webp" data-clip="img/party.mp4" width="1600" height="900" alt="A watch party: the video on the left, the invite code and chat on the right.">
+    <div class="act">
       <p class="lead">Play, pause and skip YouTube, video links or your own files for everyone at once, with chat beside the video.</p>
       <div class="go">
         <button id="goHost" class="primary">Start a party</button>
@@ -173,7 +192,6 @@
         <p class="note">Watching on Netflix, Disney+, Max or Hulu? <a href="sync.html">Get the extension</a></p>
       </div>
     </div>
-    <img class="shot" src="img/party.webp" data-clip="img/party.mp4" width="1600" height="900" alt="A watch party: the video on the left, the invite code and chat on the right.">
   </div>
   <p class="note credit">Film shown: <a href="https://durian.blender.org">Sintel</a>, © copyright Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Clips shortened and cropped.</p>
 </main>

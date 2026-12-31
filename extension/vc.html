@@ -19,10 +19,10 @@
   .tile.nocam .av { display: grid; }
   .av span { width: 34%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--line); font-size: 22px; font-weight: 600; }
   .name { position: absolute; left: 6px; bottom: 6px; right: 6px; display: flex; gap: 4px; align-items: center; }
-  .name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(0,0,0,.75); padding: 2px 6px; border-radius: var(--radius); }
+  .name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--scrim); padding: 2px 6px; border-radius: var(--radius); }
   .name i { display: none; width: 17px; height: 17px; background: var(--bad); }
   .tile.nomic .name i { display: block; }
-  .wait { position: absolute; top: 6px; left: 6px; font-size: 12px; background: rgba(0,0,0,.75); padding: 2px 6px; border-radius: var(--radius); }
+  .wait { position: absolute; top: 6px; left: 6px; font-size: 12px; background: var(--scrim); padding: 2px 6px; border-radius: var(--radius); }
   /* Camera and mic float over the bottom of the tiles and only show while the pointer is over the box. */
   #bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; opacity: 0; transition: opacity .2s; }
   body.hov:not(.bubbles) #bar, #bar:has(:focus-visible), body.hint #bar { opacity: 1; }
@@ -47,7 +47,7 @@
   .bubbles .wait { left: 50%; top: 14%; transform: translateX(-50%); }
   /* The resize handle sits on the bubble's edge, at the lower right. */
   .bubbles .rz { display: block; position: absolute; right: calc(14.6% - 4px); bottom: calc(14.6% - 4px); width: 18px; height: 18px; border-radius: 50%;
-    cursor: nwse-resize; opacity: 0; transition: opacity .2s; background: var(--text); box-shadow: 0 0 0 3px rgba(0,0,0,.6); }
+    cursor: nwse-resize; opacity: 0; transition: opacity .2s; background: var(--text); box-shadow: 0 0 0 3px var(--scrim); }
   .bubbles .tile.hov .rz, .bubbles .tile.drag .rz { opacity: 1; }
   /* Your buttons, as one small pill under your own bubble (placed by vc.js), shown while you point at it. */
   #tools { display: none; }

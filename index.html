@@ -26,23 +26,25 @@
 <style>
   /* ---------- host ---------- */
   #requests { margin-top: 24px; }
-  #preview { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
-  .noscreen { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--muted); }
+  #preview { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--stage); }
+  .noscreen { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; padding: 20px; color: var(--muted); }
   #preview:not(.hidden) + .noscreen { display: none; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; }
   .bar .check { margin-right: auto; }
-  .warn { color: var(--bad); font-size: 15px; margin-top: 16px; }
+  .warn { color: var(--bad); font-size: 14px; margin-top: 16px; }
   #stopBtn { color: var(--bad); }
-  .tips { margin-top: 28px; }
-  .tips p + p { margin-top: 10px; }
+  .tips { margin-top: auto; padding-top: 32px; }
+  .tips p + p { margin-top: 12px; }
 
   /* ---------- viewer ---------- */
-  .gate { max-width: 460px; }
-  .gate h1 { margin: 12vh 0 12px; }
-  .gate form { margin-top: 24px; }
+  .gate { min-height: 100vh; min-height: 100dvh; display: grid; align-content: center; padding-bottom: 12vh; }
+  @media (max-width: 860px) { .gate { align-content: start; padding-top: 12vh; } }
+  .gate h1 { margin-bottom: 20px; }
+  .gate form { margin-top: 32px; max-width: 480px; }
+  .gate input, .gate button { min-height: 48px; }
   .gate .note { margin-top: 12px; text-wrap: pretty; }
-  #viewer { position: fixed; inset: 0; background: #000; }
-  #remote { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  #viewer { position: fixed; inset: 0; background: var(--stage); }
+  #remote { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--stage); }
   #viewer.actual { overflow: auto; -webkit-overflow-scrolling: touch; }
   #viewer.actual #remote { width: auto; height: auto; max-width: none; max-height: none; }
   .overlay { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px;
@@ -50,12 +52,12 @@
   .overlay .big { color: var(--text); font-size: 20px; margin-bottom: 6px; }
   .toolbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
     display: flex; gap: 2px; padding: 4px; background: var(--panel); border-radius: var(--radius); transition: opacity .3s; }
-  .toolbar button { padding: 10px 14px; font-size: 15px; background: transparent; white-space: nowrap; }
+  .toolbar button { padding: 10px 12px; font-size: 14px; background: transparent; white-space: nowrap; }
   .toolbar button.on { background: var(--raised); }
   .toolbar button.off { color: var(--bad); }
-  .toolbar button:disabled { opacity: 1; color: var(--muted); cursor: default; }
+  .toolbar button:disabled { opacity: 1; color: var(--muted); cursor: not-allowed; }
   .toolbar.faded:not(:focus-within) { opacity: 0; pointer-events: none; }
-  @media (max-width: 480px) { .toolbar { gap: 0; } .toolbar button { padding: 9px 8px; font-size: 14px; } .toolbar .i { display: none; } }
+  @media (max-width: 480px) { .toolbar { gap: 0; } .toolbar button { padding: 9px 8px; } .toolbar .i { display: none; } }
   @media (max-width: 370px) { .toolbar button { padding: 9px 5px; } }
   #tapToPlay { pointer-events: auto; }
   #unmuteBtn { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); white-space: nowrap; }
@@ -68,8 +70,9 @@
 <main id="home" class="wrap home hidden">
   <nav class="nav" aria-label="Tools"><a href="./" aria-current="page">Screen share</a><a href="party.html">Watch party</a><a href="sync.html">Stream sync</a></nav>
   <div class="hero">
-    <div>
-      <h1>Share your screen, live</h1>
+    <h1>Share your screen, live</h1>
+    <img class="shot" src="img/screen.webp" data-clip="img/screen.mp4" width="1600" height="900" alt="The host's page: the shared screen, with the join code and link beside it.">
+    <div class="act">
       <p class="lead">Show your desktop to anyone with the link. Nobody sees it until you let them in.</p>
       <div class="go">
         <button id="goHost" class="primary">Share my screen</button>
@@ -83,7 +86,6 @@
         </form>
       </div>
     </div>
-    <img class="shot" src="img/screen.webp" data-clip="img/screen.mp4" width="1600" height="900" alt="The host's page: the shared screen, with the join code and link beside it.">
   </div>
   <p class="note credit">Film shown: <a href="https://durian.blender.org">Sintel</a>, © copyright Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Clips shortened and cropped.</p>
 </main>
@@ -94,11 +96,10 @@
     <h1 class="sr">Share your screen</h1>
     <div class="screenbox">
       <video id="preview" class="hidden" muted playsinline autoplay></video>
-      <div class="noscreen">Your screen shows here once you pick one.</div>
+      <div class="noscreen"><p>Your screen shows here once you pick one.</p><button id="startBtn" class="primary" disabled>Choose screen or window</button></div>
     </div>
     <div class="bar">
       <label class="check"><input type="checkbox" id="withAudio" checked> Include computer sound</label>
-      <button id="startBtn" class="primary" disabled>Choose screen or window</button>
       <div class="row hidden" id="liveRow">
         <button id="switchBtn">Switch window</button>
         <button id="stopBtn">Stop</button>

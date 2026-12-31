@@ -19,26 +19,52 @@
 <link rel="stylesheet" href="extension/theme.css">
 <link rel="stylesheet" href="extension/ui.css">
 <style>
-  .page > section { margin-top: 72px; }
-  .page > section > h2 + .sub { color: var(--muted); margin-top: 8px; max-width: 60ch; }
-  code { background: var(--raised); border-radius: 4px; padding: 1px 6px; font: 14px var(--mono); }
+  h1 { font-size: clamp(40px, 3.8vw, 52px); max-width: 24ch; }
+  code { background: var(--raised); border-radius: 4px; padding: 2px 6px; font: 14px var(--mono); }
+  section h3 + p, .more p + p { margin-top: 8px; }
+  section p { color: var(--muted); max-width: 60ch; text-wrap: pretty; }
+  section b, section code { color: var(--text); }
   .invite { background: var(--raised); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
-  .btn { width: 100%; justify-content: center; }
-  .sites { list-style: none; padding: 0; margin: 16px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 20px; font-weight: 600; }
-  /* Steps: what to do on the left, what you'll see on the right. */
-  .steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 44px; }
-  .steps li { display: grid; gap: 16px; }
-  .steps .do { display: grid; grid-template-columns: 44px minmax(0, 1fr); }
-  .steps .do::before { content: attr(data-n); font-size: 28px; line-height: 1.1; font-weight: 700; }
-  .steps .do p { margin-top: 6px; max-width: 48ch; color: var(--muted); }
-  .steps .do b, .steps .do code { color: var(--text); }
-  .more { display: grid; gap: 32px 56px; margin-top: 28px; }
-  .more p { margin-top: 6px; color: var(--muted); max-width: 60ch; }
-  @media (min-width: 860px) {
-    .page > section { margin-top: 104px; }
-    .steps { gap: 56px; }
-    .steps li { grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; }
-    .more { grid-template-columns: 1fr 1fr; }
+  .works { margin-top: 72px; }
+  .sites { list-style: none; padding: 0; margin: 28px 0 16px; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 32px; font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
+  .sites li { padding: 16px 0; border-top: 1px solid var(--line); }
+  /* Installing: the heading stays put while the steps go by. */
+  .install { margin-top: 112px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; align-items: start; }
+  .install .head { position: sticky; top: 40px; display: grid; gap: 16px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 64px; }
+  .steps li { display: grid; gap: 24px; align-content: start; }
+  .steps .do { display: grid; grid-template-columns: 56px minmax(0, 1fr); }
+  .steps .btn { margin-top: 16px; }
+  .steps .do::before { content: attr(data-n); font-size: 44px; line-height: 30px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  /* Starting a party: two steps side by side, then the show itself at full size. */
+  .start { margin-top: 112px; }
+  .start .sub { margin-top: 16px; }
+  .start .steps { margin-top: 40px; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 64px 32px; }
+  .start .steps li { grid-column: span 3; align-content: space-between; }
+  .start .steps li:last-child { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; }
+  .know { margin-top: 112px; }
+  .more { margin-top: 40px; }
+  .more > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px 32px; padding: 24px 0; border-top: 1px solid var(--line); }
+  .more h3 { grid-row: span 2; }
+  .more h3 + p { margin-top: 0; }
+  .more p { grid-column: 2; }
+  .credit { margin-top: 96px; }
+  @media (max-width: 860px) {
+    .works { margin-top: 64px; }
+    .install, .start, .know { margin-top: 80px; }
+    .install, .start .steps li:last-child, .more > div { grid-template-columns: minmax(0, 1fr); }
+    .install { gap: 40px; }
+    .install .head { position: static; }
+    .steps, .start .steps { gap: 48px; }
+    .start .steps { margin-top: 40px; }
+    .start .steps li { grid-column: 1 / -1; align-content: start; }
+    .start .steps li:last-child { gap: 24px; }
+    .steps .do { grid-template-columns: 40px minmax(0, 1fr); }
+    .steps .do::before { font-size: 40px; }
+    .more p { grid-column: 1; }
+    .sites { grid-template-columns: 1fr 1fr; column-gap: 20px; font-size: 20px; }
+    .sites li { padding: 12px 0; }
+    .credit { margin-top: 64px; }
   }
 </style>
 </head>
@@ -50,29 +76,33 @@
     <p id="inviteText" role="status">Checking for Stream Sync…</p>
   </div>
   <div class="hero">
-    <div>
-      <h1>Watch your streaming services together from anywhere</h1>
+    <h1>Watch your streaming services together from anywhere</h1>
+    <img class="shot" src="img/sync.webp" data-clip="img/sync.mp4" width="1600" height="1075" alt="A show playing with Stream Sync's chat open beside it.">
+    <div class="act">
       <p class="lead">When one of us plays, pauses or skips, everyone else's video does the same. Each person streams from their own account, so the picture is full quality.</p>
       <div class="go">
         <a class="btn primary" href="stream-sync.zip" download>Download Stream Sync</a>
         <p class="note">For Chrome or Edge on Windows and Mac. Not on iPhone or iPad. <a href="#install">How to install it</a></p>
       </div>
     </div>
-    <img class="shot" src="img/sync.webp" data-clip="img/sync.mp4" width="1600" height="1075" alt="A show playing with Stream Sync's chat open beside it.">
   </div>
 
-  <section>
+  <section class="works">
     <h2>Works on</h2>
     <ul class="sites"><li>Netflix</li><li>Disney+</li><li>Max</li><li>Hulu</li><li>Prime Video</li><li>YouTube</li><li>Peacock</li><li>Paramount+</li><li>Apple TV+</li><li>Tubi</li><li>Pluto TV</li><li>Crunchyroll*</li></ul>
     <p class="note">*Crunchyroll's player sits in a frame and may not sync reliably.</p>
   </section>
 
-  <section id="install">
-    <h2>Install it once</h2>
-    <p class="sub">It takes about a minute.</p>
+  <section id="install" class="install">
+    <div class="head">
+      <h2>Install it once</h2>
+      <p class="sub">It takes about a minute.</p>
+      <p class="note">Had it when it was called Watch Sync? Press <b>Remove</b> on the old one first, so you don't have two running.</p>
+      <p class="note">Chrome may show a "developer mode extensions" notice on startup. That's normal for extensions you install yourself.</p>
+    </div>
     <ol class="steps">
       <li>
-        <div class="do" data-n="1"><div><h3>Download and unzip it</h3><p>Press <b>Download Stream Sync</b> above. On a Mac, double-click the zip. On Windows, right-click it and pick <b>Extract All</b>. Keep the folder where it is, because Chrome loads the extension from it.</p></div></div>
+        <div class="do" data-n="1"><div><h3>Download and unzip it</h3><p>On a Mac, double-click the zip. On Windows, right-click it and pick <b>Extract All</b>. Keep the folder where it is, because Chrome loads the extension from it.</p><a class="btn" href="stream-sync.zip" download>Download Stream Sync</a></div></div>
       </li>
       <li>
         <div class="do" data-n="2"><div><h3>Turn on Developer mode</h3><p>Type <code>chrome://extensions</code> in the address bar (<code>edge://extensions</code> in Edge) and switch on <b>Developer mode</b>. It's at the top right in Chrome and on the left in Edge.</p></div></div>
@@ -87,11 +117,9 @@
         <img class="shot" src="img/step-pin.webp" width="1100" height="105" loading="lazy" alt="The Stream Sync button in the browser's toolbar.">
       </li>
     </ol>
-    <p class="note" style="margin-top:32px">Had it when it was called Watch Sync? Press <b>Remove</b> on the old one first, so you don't have two running.</p>
-    <p class="note" style="margin-top:12px">Chrome may show a "developer mode extensions" notice on startup. That's normal for extensions you install yourself.</p>
   </section>
 
-  <section>
+  <section class="start">
     <h2>Start a party</h2>
     <p class="sub">Joining without the link? Open the same title, click the red button, type the code and press Join.</p>
     <ol class="steps">
@@ -110,7 +138,7 @@
     </ol>
   </section>
 
-  <section>
+  <section class="know">
     <h2>Good to know</h2>
     <div class="more">
       <div><h3>Video chat</h3><p>Click <span class="i i-cam"></span> under the chat button to see each other. Your camera and mic stay off until you press <span class="i i-cam"></span> or <span class="i i-mic"></span>. The first time, Chrome may open a tab asking to allow them.</p><p>Drag the box to move it and drag its corner to resize it. <span class="i i-layout"></span> switches to separate bubbles, <span class="i i-min"></span> hides the videos while you stay in the call, and <span class="i i-close"></span> leaves. Headphones stop the show's sound from echoing.</p></div>
