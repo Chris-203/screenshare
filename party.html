@@ -1038,6 +1038,9 @@
         return;
       }
       if (A.paused()) {
+        // Our video ended a moment before the host's did. Playing it now would start it over from 0:00 for everyone.
+        const end = A.dur() - 0.5;
+        if (end > 0 && cur > end && exp > end) return;
         if (A.kind === "yt") { if (Math.abs(cur - exp) > hard) catchUp(); }
         else if (Math.abs(cur - exp) > 0.25) A.seek(exp);
         A.play();

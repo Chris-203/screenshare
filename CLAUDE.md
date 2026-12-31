@@ -81,6 +81,8 @@ Two separate headless Chromium browsers play the same test video, one as host an
 
 A fourth suite, `node run.mjs youtube`, has the guest start, skip, drag and pause a YouTube video in the watch party. YouTube's player is replaced by `fake-youtube.js`, which loads for 0.6 s after every play and skip like the real one, so a guest's press that gets undone while loading fails the run. It ends with a guest whose YouTube takes 1 s and then 2.5 s to load, which must settle in sync instead of loading over and over.
 
+The party run also lets the video play to its end with 350 ms or more of delay each way. The viewer's video ends before it hears that the host's did, and must not start over from 0:00.
+
 `party.html` and the extension scripts run unmodified. Only PeerJS is replaced: `fake-peer.js` carries the same messages through a local hub with 60 to 100 ms of delay each way, and the page test also sets the viewer's clock 4.3 seconds ahead. So these tests cover the sync logic. Apart from that video chat check they do not cover WebRTC, the PeerJS broker, the real YouTube player, streaming a local file, Netflix's player path, Safari, or reconnecting. If a change makes sync looser on purpose, change the limit in `run.mjs` in the same pull request and say why. If you use a PeerJS feature the tests have not seen (a new event or method), add it to `fake-peer.js`.
 
 A fifth suite, `node run.mjs report`, presses the popup's real "Report an ad" button on a stand-in Netflix page with a name, email, account number and title planted in it. The saved file must describe the ad and contain none of those.
