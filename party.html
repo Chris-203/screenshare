@@ -485,8 +485,9 @@
     await loadYT();
     const box = document.createElement("div"), host = document.createElement("div"); host.id = "yt"; box.append(host); container.append(box);
     let state = -1;
+    // ownTo: where our own last seek is heading. byHand: the viewer pressed play or skipped, and it's still loading.
     const A = {
-      kind: "yt", lastOwnSeek: 0, lastOwnPlay: 0, player: null,
+      kind: "yt", lastOwnSeek: 0, lastOwnPlay: 0, ownTo: null, byHand: false, player: null,
       title: () => { try { return A.player.getVideoData().title || ""; } catch { return ""; } },
       time: () => (A.player && A.player.getCurrentTime) ? A.player.getCurrentTime() : 0,
       dur: () => (A.player && A.player.getDuration) ? A.player.getDuration() : 0,
@@ -496,7 +497,7 @@
       state: () => state,
       play: () => { A.lastOwnPlay = now(); A.player.playVideo(); },
       pause: () => A.player.pauseVideo(),
-      seek: t => { A.lastOwnSeek = now(); A.player.seekTo(Math.max(0, t), true); },
+      seek: t => { A.lastOwnSeek = now(); A.ownTo = Math.max(0, t); A.byHand = false; A.player.seekTo(A.ownTo, true); },
       rate: () => {},
       destroy: () => { try { A.player.destroy(); } catch {} box.remove(); },
     };
@@ -983,6 +984,8 @@
       event: type => {
         if (!A || !S || mode !== "sync") return;
         const t = A.time();
+        // YouTube loads for a moment before it plays: let the viewer's own press finish instead of pausing it again.
+        if (A.kind === "yt") A.byHand = type === "yt3" && S.paused && now() - A.lastOwnSeek > 1500 && now() - A.lastOwnPlay > 1500;
         // Only report changes that differ from shared state, so our own corrections never echo back.
         // (YouTube can auto-start after a programmatic seek; don't mistake that for the viewer pressing play.)
         if ((type === "play" || (type === "yt1" && now() - A.lastOwnSeek > 1500)) && S.paused) cmd("play", t);
@@ -997,8 +1000,10 @@
       if (!A || !S || mode !== "sync") return;
       const t = now(), cur = A.time(), exp = expected();
 
-      // YouTube has no seek event: detect a user scrub as a time jump we didn't cause.
-      if (A.kind === "yt" && lastTick && !A.buffering()) {
+      // YouTube has no seek event: detect a user scrub as a time jump we didn't cause. Checked while it loads too,
+      // because a skip nearly always loads first, and by the time that ends the jump is long past.
+      if (A.kind === "yt" && A.ownTo !== null && Math.abs(cur - A.ownTo) < 2) A.ownTo = null;   // our own seek has landed
+      else if (A.kind === "yt" && lastTick && Math.abs(cur - exp) > 1) {
         const advanced = cur - lastTick.cur, elapsed = (t - lastTick.t) / 1000;
         if (Math.abs(advanced - (A.paused() ? 0 : elapsed)) > 2 && t - A.lastOwnSeek > 1500) { lastTick = { cur, t }; cmd("seek", cur); return; }
       }
@@ -1010,6 +1015,7 @@
       if (stallSent && A.ready() && !A.buffering()) { stallSent = false; conn && conn.send({ type: "ready" }); }
 
       if (S.paused) {
+        if (A.byHand) return;   // told to the host once it has loaded; pausing or moving it now would undo it
         if (!A.paused()) A.pause();
         const notStarted = A.kind === "yt" && (A.state() === -1 || A.state() === 5);
         if (!notStarted && Math.abs(cur - S.t) > 0.25) A.seek(S.t);

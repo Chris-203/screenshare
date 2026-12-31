@@ -4,8 +4,9 @@
 // further apart than the limits below.
 //
 //   cd .github/sync-tests && npm ci && npx playwright install chromium
-//   node run.mjs                 all three suites
+//   node run.mjs                 all four suites
 //   node run.mjs party           only the watch party page (party.html)
+//   node run.mjs youtube         only the watch party page with a (stand-in) YouTube player
 //   node run.mjs extension       only the Stream Sync extension
 //   node run.mjs screen          only the screen share page's sound (index.html)
 //   node run.mjs party --fault   drops sync messages on purpose; must exit 1
@@ -15,6 +16,8 @@
 // messages through a small hub in this file with added latency and jitter. So this checks
 // the sync logic, not WebRTC or the public PeerJS broker. The screen suite is the exception:
 // its media call is a real RTCPeerConnection, with only the offer and answer going through the hub.
+//
+// The youtube suite also replaces YouTube's player, by fake-youtube.js.
 //
 // Exit codes: 0 in sync, 1 drift over a limit, 2 the test itself broke.
 
@@ -33,10 +36,12 @@ const num = (name, def) => (process.env[name] ? Number(process.env[name]) : def)
 // ---------------------------------------------------------------- limits (milliseconds)
 // While playing, the worst sample in each measuring window must stay under these.
 // party.html nudges playback speed until it is within 25 ms and seeks past 400 ms.
+// YouTube can't be nudged, so party.html leaves a gap under 600 ms alone there.
 // The extension lets a gap under 150 ms be, closes one under 2 s by speed on a 4 s heartbeat, and
 // seeks past that, so its limit is looser. Paused limits match each tool's own snap distance.
 const LIMITS = {
   party: { playing: num("SYNC_PARTY_PLAYING_MS", 150), paused: num("SYNC_PARTY_PAUSED_MS", 300) },
+  youtube: { playing: num("SYNC_YT_PLAYING_MS", 750), paused: num("SYNC_YT_PAUSED_MS", 300) },
   extension: { playing: num("SYNC_EXT_PLAYING_MS", 500), paused: num("SYNC_EXT_PAUSED_MS", 650) },
 };
 // Simulated network, each way: fixed delay plus random jitter, delivered in order.
@@ -135,6 +140,7 @@ function startServer(hubPort) {
 // Each browser reports its own position together with its own high-resolution wall time,
 // so the two samples don't have to be taken at exactly the same instant.
 const probe = page => page.evaluate(() => {
+  if (self.__yt) { const s = __yt.state; return { t: __yt.getCurrentTime(), paused: s !== 1 && s !== 3, ready: 4, at: performance.timeOrigin + performance.now() }; }
   const v = [...document.querySelectorAll("video")].find(x => x.currentSrc && !x.classList.contains("hidden"));
   return v ? { t: v.currentTime, paused: v.paused, ready: v.readyState, at: performance.timeOrigin + performance.now() } : null;
 });
@@ -297,6 +303,53 @@ async function partySuite(hub, web) {
     await host.click("#recentClear");
     await host.reload();
     check("party", "Clear list empties it for good", await host.evaluate(() => document.getElementById("recent").classList.contains("hidden")));
+  } finally {
+    await Promise.all(browsers.map(b => b.close().catch(() => {})));
+  }
+}
+
+// ---------------------------------------------------------------- suite: party.html with a YouTube video
+// YouTube itself is replaced by fake-youtube.js. Everything is pressed by the guest, with the player's own controls.
+async function youtubeSuite(web) {
+  console.log("\nWatch party page (party.html), YouTube mode, stand-in player. The guest presses everything.");
+  const base = `http://127.0.0.1:${web.port}`;
+  const browsers = await Promise.all([chromium.launch({ args: LAUNCH_ARGS }), chromium.launch({ args: LAUNCH_ARGS })]);
+  try {
+    const [host, viewer] = await Promise.all(browsers.map(b => b.newPage()));
+    for (const [page, who] of [[host, "host"], [viewer, "viewer"]]) {
+      watchErrors(page, who);
+      await page.route("https://www.youtube.com/iframe_api", r => r.fulfill({ contentType: TYPES[".js"], body: readFileSync(join(here, "fake-youtube.js"), "utf8") }));
+      await page.route("https://i.ytimg.com/**", r => r.abort());
+    }
+    await host.goto(`${base}/party.html?host`);
+    const code = await until("the party code", () => host.textContent("#codeLabel"));
+    await host.fill("#ytInput", "https://youtu.be/aqz-KE-bpKQ");
+    await host.press("#ytInput", "Enter");
+    await viewer.goto(`${base}/party.html?r=${code}`);
+    await viewer.fill("#nameInput", "Tester");
+    await viewer.press("#nameInput", "Enter");
+    await host.click("#requests button.primary");
+    await until("both players", async () => (await probe(host)) && (await probe(viewer)));
+    await sleep(2000);
+    const guest = (what, t) => viewer.evaluate(([w, t]) => __yt[w](t), [what, t]);
+    const near = async (step, t) => { const h = await probe(host); check("youtube", step, h.t >= t - 1 && h.t < t + 15, `host at ${h.t.toFixed(2)} s`); };
+    const playing = step => expectPlayingInSync("youtube", step, host, viewer, { settle: 3500, window: 2000 });
+
+    await guest("userPlay"); await playing("Viewer starts the video");
+    await guest("userSeek", 60); await playing("Viewer skips to 1:00"); await near("The host went to 1:00 too", 60);
+    await guest("userDrag", 200); await playing("Viewer drags to 3:20"); await near("The host went to 3:20 too", 200);
+    await guest("userPause"); await expectPausedInSync("youtube", "Viewer pauses", host, viewer);
+    await guest("userSeek", 100); await expectPausedInSync("youtube", "Viewer skips to 1:40 while paused", host, viewer); await near("The host went to 1:40 too", 100);
+    await guest("userPlay"); await playing("Viewer presses play again");
+    // The other way round: the host's own presses must not come back from the viewer as commands.
+    await host.evaluate(() => __yt.userSeek(300)); await playing("Host skips to 5:00"); await near("The host stays at 5:00", 300);
+    await host.evaluate(() => __yt.userPause()); await expectPausedInSync("youtube", "Host pauses", host, viewer);
+    // Host only: the viewer's play and skip are undone.
+    await host.check("#ctrlOpt"); await sleep(1500);
+    const before = (await probe(host)).t;
+    await guest("userPlay"); await expectPausedInSync("youtube", "Host only: viewer's play is undone", host, viewer);
+    await guest("userSeek", 20); await expectPausedInSync("youtube", "Host only: viewer's skip is undone", host, viewer);
+    check("youtube", "Host only: the host stays put", Math.abs((await probe(host)).t - before) < 1);
   } finally {
     await Promise.all(browsers.map(b => b.close().catch(() => {})));
   }
@@ -1058,6 +1111,7 @@ const hub = await startHub();
 const web = await startServer(hub.port);
 try {
   if (want("party")) await partySuite(hub, web);
+  if (want("youtube") && !fault) await youtubeSuite(web);
   if (want("screen")) await screenSuite(web);
   if (want("extension")) { hub.dropSync = false; await extensionSuite(hub, web); }
   const failed = summary();
