@@ -281,6 +281,17 @@ async function partySuite(hub, web) {
     await join();
     await expectPlayingInSync("party", "Viewer reloads and rejoins mid-playback", host, viewer, { settle: 5000 });
 
+    // The end of the video on a slow network: the viewer's ends before word of the host's ending arrives.
+    await onVideo(host, v => { v.currentTime = 143; });
+    await sleep(1500);
+    const delay = NET.delay; NET.delay = 350;
+    await sleep(9000);
+    NET.delay = delay;
+    const [hEnd, vEnd] = await Promise.all([probe(host), probe(viewer)]);
+    check("party", "The video ends on a slow network, nobody starts over", hEnd.t > 149 && vEnd.t > 149, `host at ${hEnd.t.toFixed(1)} s, viewer at ${vEnd.t.toFixed(1)} s`);
+    await onVideo(host, v => { v.currentTime = 20; v.play(); });
+    await expectPlayingInSync("party", "Host plays it again from 0:20", host, viewer, { window: 3000 });
+
     await hostOnly("party", "Viewer", host, viewer, on => on ? host.check("#ctrlOpt") : host.uncheck("#ctrlOpt"));
 
     // Chat: names, avatars, "is typing…" and the unread count, both ways.
