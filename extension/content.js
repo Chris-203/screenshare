@@ -18,6 +18,22 @@
   const send = msg => chrome.runtime.sendMessage({ to: "bg", cmd: "send", msg }).catch(() => {});
   const suppress = (ms = 1000) => { suppressUntil = Date.now() + ms; };
 
+  // While our own changes to the video settle (suppress), its events are our own echo and aren't sent. But someone
+  // can press a button in that moment too. It counts as theirs if they just clicked or typed on the page and the
+  // video did something we didn't ask for.
+  let lastInput = 0, own = { at: 0 };   // own: what we last asked the video to do, { at, paused, t }
+  ["pointerdown", "pointerup", "keydown"].forEach(type => window.addEventListener(type, e => { if (e.isTrusted && e.target !== hostEl) lastInput = Date.now(); }, { capture: true, passive: true }));
+  const asked = o => { own = { ...(Date.now() - own.at < 2000 ? own : {}), ...o, at: Date.now() }; };
+  function byHand(type) {
+    if (Date.now() - lastInput > 600) return false;
+    const mine = Date.now() - own.at < 2000 ? own : {};
+    if (type === "seeked") return mine.t === undefined || Math.abs(video.currentTime - mine.t) > 3;
+    const paused = type === "pause";
+    if (video.paused !== paused || mine.paused === paused) return false;
+    own = { at: 0 };
+    return true;
+  }
+
   // Chat text and reactions come from the other peer, so they are cleaned and capped before use
   // and only ever shown with textContent. Reactions must be one of this fixed set.
   const REACTIONS = ["😂", "❤️", "😮", "😢", "👏", "🔥"];
@@ -563,15 +579,15 @@
     if (e.data.op === "pause") video.pause();
   });
   const nf = (op, t) => window.postMessage({ __ws: "nf", op, t }, "*");
-  const doPlay = who => { if (isNetflix) nf("play"); else video.play().catch(() => toast(`${who || partner} pressed play — click play to catch up`)); };
-  const doPause = () => { if (isNetflix) nf("pause"); else video.pause(); };
-  const doSeek = t => { if (isNetflix) nf("seek", t); else video.currentTime = Math.max(0, t); };
+  const doPlay = who => { asked({ paused: false }); if (isNetflix) nf("play"); else video.play().catch(() => toast(`${who || partner} pressed play — click play to catch up`)); };
+  const doPause = () => { asked({ paused: true }); if (isNetflix) nf("pause"); else video.pause(); };
+  const doSeek = t => { asked({ t }); if (isNetflix) nf("seek", t); else video.currentTime = Math.max(0, t); };
 
   // ------------------------------------------------------------ local → partner
   function onLocal(type, late) {
     if (type !== "play") stopNudge();
     // During your own ad the video's events belong to the ad, so none of them go out.
-    if (!active || !video || myAd || Date.now() < suppressUntil) return;
+    if (!active || !video || myAd || (Date.now() < suppressUntil && !byHand(type))) return;
     // Chrome pauses a muted video in a tab in the background by itself. That isn't this person pausing.
     if (type === "pause" && document.hidden && video.muted) return;
     // An ad that plays in the show's own video often starts by jumping back to 0:00, a moment before its
