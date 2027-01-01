@@ -468,7 +468,7 @@
       paused: () => video.paused,
       buffering: () => !video.paused && video.readyState < 3,
       ready: () => video.readyState >= 3,
-      play: () => { A.lastOwnPlay = now(); return video.play().catch(e => hooks.blocked && hooks.blocked(e)); },
+      play: () => { A.lastOwnPlay = now(); return video.play().catch(e => { if (e.name !== "AbortError") hooks.blocked(e); }); },   // AbortError: a pause or a new video took over, nothing is blocked
       pause: () => video.pause(),
       seek: t => { A.lastOwnSeek = now(); try { video.currentTime = Math.max(0, t); } catch {} },
       rate: r => { if (Math.abs(video.playbackRate - r) > 0.001) video.playbackRate = r; },
@@ -1121,10 +1121,10 @@
         peer.on("call", call => {
           call.answer(undefined, { sdpTransform: Quality.preferH264 });
           call.on("stream", st => {
-            sv.srcObject = st;
+            if (sv.srcObject !== st) sv.srcObject = st;   // "stream" comes once per track; setting it again would restart the video
             try { call.peerConnection.getReceivers().forEach(r => { if ("jitterBufferTarget" in r) r.jitterBufferTarget = 120; }); } catch {}
             if (mode === "stream") overlay(null);
-            const p = sv.play(); p && p.catch(() => viewerHooks.blocked());
+            const p = sv.play(); p && p.catch(e => { if (e.name !== "AbortError") viewerHooks.blocked(); });
           });
           call.on("close", () => { if (sv.srcObject === call.remoteStream) sv.srcObject = null; });
         });

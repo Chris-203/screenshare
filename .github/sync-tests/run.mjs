@@ -309,6 +309,43 @@ async function partySuite(hub, web) {
   }
 }
 
+// The "Tap to play" cover is only for a browser that refuses to play. A guest whose video loads slowly, or who
+// gets a file streamed from the host, must not be left with it over a video that plays.
+async function coverChecks(web) {
+  const base = `http://127.0.0.1:${web.port}`;
+  const browsers = await Promise.all([chromium.launch({ args: LAUNCH_ARGS }), chromium.launch({ args: LAUNCH_ARGS })]);
+  try {
+    const [host, viewer] = await Promise.all(browsers.map(b => b.newPage()));
+    watchErrors(host, "host"); watchErrors(viewer, "viewer");
+    await viewer.route("**/sample.webm", async r => { await sleep(3000); await r.continue().catch(() => {}); });
+    await host.goto(`${base}/party.html?host`);
+    const code = await until("the party code", () => host.textContent("#codeLabel"));
+    await host.click('#tabs button[data-tab="url"]');
+    await host.fill("#urlInput", `${base}/__sync-test/sample.webm`);
+    await host.press("#urlInput", "Enter");
+    await hasVideo(host);
+    await viewer.goto(`${base}/party.html?r=${code}`);
+    await viewer.fill("#nameInput", "Tester");
+    await viewer.press("#nameInput", "Enter");
+    await host.click("#requests button.primary");
+    const cover = () => viewer.evaluate(() => document.getElementById("vOverlay").classList.contains("hidden") ? "" : document.getElementById("vTitle").textContent);
+    await sleep(1000);
+    await onVideo(host, v => { v.play(); });
+    await expectPlayingInSync("party", "Viewer's video link loads slowly", host, viewer, { settle: 9000, window: 2000 });
+    check("party", "No cover over the slow video once it plays", await cover() === "", await cover());
+    await host.click('#tabs button[data-tab="file"]');
+    await host.setInputFiles("#fileInput", join(here, "sample.webm"));
+    await until("the file on the host", () => host.evaluate(() => [...document.querySelectorAll("video")].some(v => v.src.startsWith("blob:") && v.readyState >= 3)));
+    await onVideo(host, v => { v.play(); });
+    const moving = () => viewer.evaluate(() => { const v = [...document.querySelectorAll("video")].find(x => x.srcObject); return v && !v.paused ? v.currentTime : 0; });
+    const t = await until("the streamed file on the viewer", moving);
+    await sleep(2000);
+    check("party", "Streamed file plays with no cover over it", await moving() > t + 1 && await cover() === "", await cover());
+  } finally {
+    await Promise.all(browsers.map(b => b.close().catch(() => {})));
+  }
+}
+
 // ---------------------------------------------------------------- suite: party.html with a YouTube video
 // YouTube itself is replaced by fake-youtube.js. Everything is pressed by the guest, with the player's own controls.
 async function youtubeSuite(web) {
@@ -1205,7 +1242,7 @@ let exit = 0;
 const hub = await startHub();
 const web = await startServer(hub.port);
 try {
-  if (want("party")) await partySuite(hub, web);
+  if (want("party")) { await partySuite(hub, web); await coverChecks(web); }
   if (want("youtube") && !fault) await youtubeSuite(web);
   if (want("screen")) await screenSuite(web);
   if (want("extension")) { hub.dropSync = false; await extensionSuite(hub, web); }
