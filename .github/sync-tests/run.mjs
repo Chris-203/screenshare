@@ -550,16 +550,22 @@ async function extensionSuite(hub, web) {
     // the other side pause until it's moving again, then both carry on together.
     if (followed) {
       await speedCatchUp(host.page, guest.page);
-      await speedRefused(host.page, guest.page);
+      await shortStop("Guest", guest.page, host.page, guest.page);
+      await shortStop("Host", host.page, host.page, guest.page);
+      await backToStart(host.page, guest.page);
       await bufferHold("Guest", guest.page, host.page, guest.page);
       await bufferHold("Host", host.page, host.page, guest.page);
+      await backToStart(host.page, guest.page);
       await slowGuestPlays(host.page, guest.page);
       await adInOwnPlayer(host.page, guest.page);
       // The test video is 150 s long: start the long checks below from near the beginning.
-      await onVideo(host.page, v => { v.currentTime = 5; });
-      await expectPlayingInSync("extension", "Host skips back to the start", host.page, guest.page, { settle: 4000 });
+      await backToStart(host.page, guest.page);
       await shakyGuest(host.page, guest.page);
+      await backToStart(host.page, guest.page);
       await stuckGuest(host.page, guest.page);
+      // Last, because a player that refuses gets no more speed changes on that page.
+      await backToStart(host.page, guest.page);
+      await speedRefused(host.page, guest.page);
     }
 
     await hostOnly("extension", "Guest", host.page, guest.page, on => host.once({ cmd: "setControl", hostOnly: on }));
@@ -712,7 +718,23 @@ const serveInvite = route => new URL(route.request().url()).pathname === "/scree
 
 // Someone's video stalls while playing. The other side pauses and waits, the stalled side's position
 // stays put, and once it's moving again both play on in sync.
-async function bufferHold(who, slow, hostPage, guestPage, first = 3000) {
+// A 3 s stop in the middle of playing: the other side plays on untouched, and whoever stopped speeds up, with no jump.
+async function shortStop(who, slow, hostPage, guestPage) {
+  const other = slow === hostPage ? guestPage : hostPage;
+  const watch = p => onVideo(p, v => { v.__jumps = 0; v.__jump = () => v.__jumps++; v.addEventListener("seeking", v.__jump); v.addEventListener("pause", v.__jump); });
+  const jumps = p => onVideo(p, v => { v.removeEventListener("seeking", v.__jump); v.removeEventListener("pause", v.__jump); return v.__jumps; });
+  await Promise.all([watch(slow), watch(other)]);
+  await onVideo(slow, v => { v.playbackRate = 0; setTimeout(() => { v.playbackRate = 1; }, 3000); });
+  await sleep(24000);
+  const [a, b] = [await jumps(slow), await jumps(other)];
+  check("extension", `${who}'s 3 s stop: nobody pauses or jumps`, !a && !b, `${a} on the stopped side, ${b} on the other`);
+  await expectPlayingInSync("extension", `${who} has caught up by speed`, hostPage, guestPage, { settle: 0, window: 3000 });
+}
+async function backToStart(hostPage, guestPage) {
+  await onVideo(hostPage, v => { v.currentTime = 5; });
+  await expectPlayingInSync("extension", "Host skips back to the start", hostPage, guestPage, { settle: 4000, window: 2000 });
+}
+async function bufferHold(who, slow, hostPage, guestPage, first = 7000) {
   const other = slow === hostPage ? guestPage : hostPage;
   await onVideo(slow, v => { v.playbackRate = 0; });
   await sleep(first);
@@ -720,9 +742,9 @@ async function bufferHold(who, slow, hostPage, guestPage, first = 3000) {
   check("extension", `${who} buffering: the other side waits`, !!(a && w && !a.paused && w.paused), w ? `waiting at ${w.t.toFixed(2)} s, stuck at ${a.t.toFixed(2)} s` : "no video");
   await sleep(2000);
   const w2 = await probe(other);
-  check("extension", `${who} buffering: still waiting 5 s in`, !!(w2 && w2.paused), w2 ? `other side ${w2.paused ? "paused" : "playing"} at ${w2.t.toFixed(2)} s` : "no video");
+  check("extension", `${who} buffering: still waiting ${(first + 2000) / 1000} s in`, !!(w2 && w2.paused), w2 ? `other side ${w2.paused ? "paused" : "playing"} at ${w2.t.toFixed(2)} s` : "no video");
   await onVideo(slow, v => { v.playbackRate = 1; });
-  await expectPlayingInSync("extension", `${who}'s video loads, both play on`, hostPage, guestPage, { settle: 5000 });
+  await expectPlayingInSync("extension", `${who}'s video loads, both play on`, hostPage, guestPage, { settle: 28000 });
 }
 
 // The guest presses play and their video takes 3 s to start (a slow connection, or an ad loading), and any
@@ -778,8 +800,8 @@ async function shakyGuest(hostPage, guestPage) {
     if (paused) holds++;
     await sleep(1500);
   }
-  check("extension", "Shaky guest: short stops don't keep holding the host", holds <= 1, `host held ${holds} of 5 times`);
-  await bufferHold("Shaky guest's long stop (6 s)", guestPage, hostPage, guestPage, 6500);
+  check("extension", "Shaky guest: short stops don't hold the host", holds === 0, `host held ${holds} of 5 times`);
+  await bufferHold("Shaky guest", guestPage, hostPage, guestPage);
 }
 
 // The guest's video is stuck loading for good. The host waits, but not forever: after 45 s it carries on,

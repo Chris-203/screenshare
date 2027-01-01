@@ -27,7 +27,7 @@ jobs:
   # the limits at the top of .github/sync-tests/run.mjs.
   sync-drift:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: .github/sync-tests
